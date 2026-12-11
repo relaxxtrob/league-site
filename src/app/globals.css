@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-field: #0b1220;
+  --color-panel: #121b2e;
+  --color-panel2: #1a2540;
+  --color-line: #26324d;
+  --color-ink: #e8edf7;
+  --color-muted: #93a1bd;
+  --color-accent: #f5b301;
+  --color-good: #22c55e;
+  --color-bad: #f87171;
+}
+
+html { color-scheme: dark; }
+body {
+  background: var(--color-field);
+  color: var(--color-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.card { @apply rounded-2xl border border-line bg-panel p-4 sm:p-5; }
+.btn { @apply inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2.5 font-semibold text-black transition hover:brightness-110 disabled:opacity-50; }
+.btn-ghost { @apply inline-flex items-center justify-center rounded-xl border border-line px-3 py-2 text-sm text-ink hover:bg-panel2; }
+.input { @apply w-full rounded-xl border border-line bg-field px-3 py-2.5 text-ink outline-none focus:border-accent; }
+.h2 { @apply mb-3 text-lg font-bold tracking-tight; }
+.tbl { @apply w-full text-sm; }
+.tbl th { @apply px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted; }
+.tbl td { @apply border-t border-line px-2 py-2; }
+.num { font-variant-numeric: tabular-nums; }
