@@ -1,0 +1,13 @@
+{
+ "league_id": "1387071076684533760",
+ "name": "Clip Farmers League",
+ "season": "2026",
+ "status": "in_season",
+ "total_rosters": 10,
+ "settings": {
+  "playoff_week_start": 15,
+  "playoff_teams": 6,
+  "leg": 14,
+  "last_scored_leg": 13
+ }
+}

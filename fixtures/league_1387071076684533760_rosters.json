@@ -1,0 +1,162 @@
+[
+ {
+  "roster_id": 1,
+  "owner_id": "1122019337172361216",
+  "settings": {
+   "wins": 7,
+   "losses": 6,
+   "ties": 0,
+   "fpts": 1721,
+   "fpts_decimal": 78,
+   "fpts_against": 1700,
+   "fpts_against_decimal": 41
+  },
+  "metadata": {
+   "streak": "1W"
+  }
+ },
+ {
+  "roster_id": 2,
+  "owner_id": "748363738486435840",
+  "settings": {
+   "wins": 5,
+   "losses": 8,
+   "ties": 0,
+   "fpts": 1714,
+   "fpts_decimal": 12,
+   "fpts_against": 1721,
+   "fpts_against_decimal": 14
+  },
+  "metadata": {
+   "streak": "1L"
+  }
+ },
+ {
+  "roster_id": 3,
+  "owner_id": "1128844381647126528",
+  "settings": {
+   "wins": 9,
+   "losses": 4,
+   "ties": 0,
+   "fpts": 1878,
+   "fpts_decimal": 54,
+   "fpts_against": 1667,
+   "fpts_against_decimal": 63
+  },
+  "metadata": {
+   "streak": "3W"
+  }
+ },
+ {
+  "roster_id": 4,
+  "owner_id": "1110068276564017152",
+  "settings": {
+   "wins": 5,
+   "losses": 8,
+   "ties": 0,
+   "fpts": 1550,
+   "fpts_decimal": 12,
+   "fpts_against": 1784,
+   "fpts_against_decimal": 55
+  },
+  "metadata": {
+   "streak": "2L"
+  }
+ },
+ {
+  "roster_id": 5,
+  "owner_id": "1110062935742881792",
+  "settings": {
+   "wins": 11,
+   "losses": 2,
+   "ties": 0,
+   "fpts": 1902,
+   "fpts_decimal": 31,
+   "fpts_against": 1628,
+   "fpts_against_decimal": 89
+  },
+  "metadata": {
+   "streak": "1L"
+  }
+ },
+ {
+  "roster_id": 6,
+  "owner_id": "1249547793186430976",
+  "settings": {
+   "wins": 6,
+   "losses": 7,
+   "ties": 0,
+   "fpts": 1650,
+   "fpts_decimal": 50,
+   "fpts_against": 1671,
+   "fpts_against_decimal": 21
+  },
+  "metadata": {
+   "streak": "2W"
+  }
+ },
+ {
+  "roster_id": 7,
+  "owner_id": "1110066103268642816",
+  "settings": {
+   "wins": 11,
+   "losses": 2,
+   "ties": 0,
+   "fpts": 1968,
+   "fpts_decimal": 73,
+   "fpts_against": 1648,
+   "fpts_against_decimal": 26
+  },
+  "metadata": {
+   "streak": "7W"
+  }
+ },
+ {
+  "roster_id": 8,
+  "owner_id": "661780967983226880",
+  "settings": {
+   "wins": 3,
+   "losses": 10,
+   "ties": 0,
+   "fpts": 1517,
+   "fpts_decimal": 68,
+   "fpts_against": 1767,
+   "fpts_against_decimal": 36
+  },
+  "metadata": {
+   "streak": "3L"
+  }
+ },
+ {
+  "roster_id": 9,
+  "owner_id": "1012900645189402624",
+  "settings": {
+   "wins": 2,
+   "losses": 11,
+   "ties": 0,
+   "fpts": 1530,
+   "fpts_decimal": 9,
+   "fpts_against": 1776,
+   "fpts_against_decimal": 65
+  },
+  "metadata": {
+   "streak": "1W"
+  }
+ },
+ {
+  "roster_id": 10,
+  "owner_id": "1158122855423422464",
+  "settings": {
+   "wins": 6,
+   "losses": 7,
+   "ties": 0,
+   "fpts": 1677,
+   "fpts_decimal": 78,
+   "fpts_against": 1745,
+   "fpts_against_decimal": 55
+  },
+  "metadata": {
+   "streak": "4L"
+  }
+ }
+]
