@@ -7,8 +7,9 @@ import { TeamChip, type ChipTeam } from "./TeamChip";
 type T = ChipTeam & { seed?: number };
 
 export function BracketPicker({
-  games, teams, initialPicks, initialTiebreaker, roundPoints,
+  games, teams, initialPicks, initialTiebreaker, roundPoints, typicalTotal,
 }: {
+  typicalTotal?: number;
   games: Game[];
   teams: Record<number, T>;
   initialPicks: Picks;
@@ -40,7 +41,7 @@ export function BracketPicker({
         {rounds.map((r) => (
           <div key={r} className="space-y-3">
             <div className="flex items-baseline justify-between">
-              <h3 className="font-bold">{roundName(r, maxRound)}</h3>
+              <h3 className="display text-lg text-accent">{roundName(r, maxRound)}</h3>
               <span className="text-xs text-muted">{roundPoints[r] ?? 1} pt{(roundPoints[r] ?? 1) > 1 ? "s" : ""} each</span>
             </div>
             {games.filter((g) => g.round === r).map((g) => {
@@ -56,14 +57,15 @@ export function BracketPicker({
                         disabled={rid == null}
                         onClick={() => rid != null && choose(g.m, rid)}
                         aria-pressed={picked}
-                        className={`mb-1 flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left last:mb-0 transition ${
-                          picked ? "bg-accent/20 ring-2 ring-accent" : "hover:bg-panel2"
+                        style={{ ["--team" as string]: rid != null ? teams[rid]?.color : undefined }}
+                        className={`team-row mb-1 flex w-full items-center justify-between gap-2 rounded-lg py-2.5 pl-3 pr-2 text-left last:mb-0 transition ${
+                          picked ? "bg-accent/15 ring-2 ring-accent" : "hover:bg-panel2"
                         } disabled:cursor-not-allowed disabled:opacity-40`}
                       >
                         {rid != null ? <TeamChip team={teams[rid]} /> : <span className="px-1 text-sm text-muted">Pick the earlier game first</span>}
                         <span className="flex items-center gap-2">
-                          {rid != null && teams[rid]?.seed && <span className="text-xs text-muted">#{teams[rid].seed}</span>}
-                          {picked && <span className="text-accent">✓</span>}
+                          {picked && <span className="display text-accent">✓ Pick</span>}
+                          {rid != null && teams[rid]?.seed && <span className="seed">{teams[rid].seed}</span>}
                         </span>
                       </button>
                     );
@@ -77,7 +79,8 @@ export function BracketPicker({
 
       <div className="card flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="flex-1">
-          <span className="mb-1 block text-sm font-semibold">Tiebreaker: combined points in the championship game</span>
+          <span className="mb-1 block text-sm font-semibold">Tiebreaker: guess the combined points scored in the championship game</span>
+          <span className="mb-2 block text-xs text-muted">Only used if you&apos;re tied on points and both (or neither) of you picked the right champion.{typicalTotal ? ` For reference, an average game in this league this season added up to about ${typicalTotal} points.` : ""}</span>
           <input name="tiebreaker" inputMode="numeric" pattern="[0-9]*" className="input num" placeholder="e.g. 245" value={tb} onChange={(e) => setTb(e.target.value.replace(/\D/g, "").slice(0, 3))} />
         </label>
         <button className="btn sm:w-48" disabled={pending}>{pending ? "Saving…" : "Save my bracket"}</button>

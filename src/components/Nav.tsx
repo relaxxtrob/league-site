@@ -4,7 +4,9 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   { href: "/", label: "🏆 Playoffs" },
+  { href: "/tale-of-the-tape", label: "🏈 Tale of the Tape" },
   { href: "/standings", label: "Standings" },
+  { href: "/best-games", label: "Best Games" },
   { href: "/stats", label: "Season stats" },
   { href: "/matchups", label: "Matchups" },
   { href: "/awards", label: "Awards" },
@@ -22,11 +24,11 @@ export function Nav() {
             <li key={t.href}>
               <Link
                 href={t.href}
-                className={`block rounded-full px-3 py-1.5 text-sm font-medium transition ${
-                  active ? "bg-accent text-black" : "text-muted hover:bg-panel2 hover:text-ink"
+                className={`display block -skew-x-12 rounded-md px-3.5 py-1.5 text-[15px] transition ${
+                  active ? "bg-accent text-black shadow-[0_4px_16px_-6px_rgb(255_196_0/0.8)]" : "text-muted hover:bg-panel2 hover:text-ink"
                 }`}
               >
-                {t.label}
+                <span className="inline-block skew-x-12">{t.label}</span>
               </Link>
             </li>
           );

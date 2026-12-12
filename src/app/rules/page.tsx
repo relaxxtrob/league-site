@@ -14,7 +14,7 @@ export default function RulesPage() {
           <li>Scoring: <b className="text-ink">{ROUND_POINTS[1]} point</b> per correct first-round pick, <b className="text-ink">{ROUND_POINTS[2]} points</b> per semifinal, <b className="text-ink">{ROUND_POINTS[3]} points</b> for the champion.</li>
           <li>Picks open {fmtET(PICKS_OPEN_AT)} (after Monday night sets the seeds) and <b className="text-ink">lock {fmtET(PICKS_LOCK_AT)}</b>. You can change picks as often as you like until then.</li>
           <li>Everyone&apos;s picks become visible once picks lock, not before.</li>
-          <li>Tiebreaker: closest guess to the combined score of the championship game. Still tied? The prize is split evenly.</li>
+          <li>Ties on points are broken in this order: <b className="text-ink">1)</b> picked the right champion, <b className="text-ink">2)</b> closest guess to the combined score of the championship game (over or under doesn&apos;t matter). Still tied after that? The prize is split evenly.</li>
           <li>Prizes from the league pool: {BRACKET_PRIZES.map((p) => `${p.place} ${p.prize}`).join(", ")}.</li>
           <li>Results come from Sleeper automatically, including stat corrections. The commissioner makes the final call on anything weird.</li>
         </ul>
@@ -30,7 +30,7 @@ export default function RulesPage() {
       </section>
       <section className="card space-y-2">
         <h2 className="h2">🔐 Logging in</h2>
-        <p className="text-muted">Pick your Sleeper name and type the 4-digit PIN the commissioner DMed you. Don&apos;t share it. Five wrong tries locks the account for 15 minutes.</p>
+        <p className="text-muted">Tap the personal link the commissioner DMed you and you&apos;re in, for the rest of the season on that device. On another device, pick your Sleeper name and type the 8-character code from the same message. Don&apos;t share your link: it&apos;s your login. Lost it? The commissioner can make you a new one, which also cancels the old one.</p>
       </section>
     </div>
   );

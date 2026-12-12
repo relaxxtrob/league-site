@@ -49,8 +49,8 @@ export default async function AdminPage() {
       )}
 
       <section className="card">
-        <h2 className="h2">🔑 PINs</h2>
-        <p className="mb-3 text-sm text-muted">Make a PIN for each manager and DM it to them. Resetting a PIN also unlocks a locked account.</p>
+        <h2 className="h2">🔑 Login links</h2>
+        <p className="mb-3 text-sm text-muted">Make a personal login link for each manager and DM it to them. Making a new link logs that person out everywhere, cancels the old link, and unlocks a locked account.</p>
         <AdminPins managers={list} />
       </section>
 

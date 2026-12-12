@@ -14,7 +14,11 @@ export type Team = {
   pa: number;
   streak: string;
   rank: number; // 1 = best record
+  color: string; // the team's "Color Rush" jersey color
 };
+
+// One loud jersey color per team, Color Rush style. Order is by Sleeper roster id.
+export const TEAM_COLORS = ["#e11d48", "#2563eb", "#16a34a", "#f59e0b", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#94a3b8", "#dc2626", "#4f46e5"];
 
 const pts = (whole = 0, dec = 0) => whole + dec / 100;
 
@@ -43,6 +47,7 @@ export function buildTeams(rosters: SleeperRoster[], users: SleeperUser[]): Team
       pa: pts(s.fpts_against, s.fpts_against_decimal),
       streak: r.metadata?.streak ?? "",
       rank: 0,
+      color: TEAM_COLORS[(r.roster_id - 1) % TEAM_COLORS.length],
     };
   });
   // Sleeper's default tiebreaker is points for.
@@ -62,6 +67,6 @@ export async function getLeagueData() {
 export function managersFrom(teams: Team[]) {
   return teams
     .filter((t): t is Team & { userId: string } => !!t.userId)
-    .map((t) => ({ userId: t.userId, name: t.manager, teamName: t.teamName, avatarUrl: t.avatarUrl, rosterId: t.rosterId }))
+    .map((t) => ({ userId: t.userId, name: t.manager, teamName: t.teamName, avatarUrl: t.avatarUrl, rosterId: t.rosterId, color: t.color }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }

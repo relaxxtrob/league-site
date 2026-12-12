@@ -28,8 +28,8 @@ export function LoginForm({ managers, next }: { managers: { userId: string; name
         </select>
       </label>
       <label className="block">
-        <span className="mb-1 block text-sm font-semibold">4-digit PIN</span>
-        <input name="pin" className="input num tracking-[0.5em]" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="one-time-code" required />
+        <span className="mb-1 block text-sm font-semibold">Your code</span>
+        <input name="pin" className="input num uppercase tracking-[0.3em]" placeholder="ABCD-EFGH" maxLength={12} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} required />
       </label>
       {state.error && <p className="rounded-xl bg-bad/15 p-3 text-sm text-bad">{state.error}</p>}
       <button className="btn w-full" disabled={pending}>{pending ? "Checking…" : "Log in"}</button>
