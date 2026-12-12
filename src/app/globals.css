@@ -1,29 +1,72 @@
 @import "tailwindcss";
 
+/* "Color Rush" theme: night-game black, stadium-light gold, loud team colors. */
 @theme inline {
-  --color-field: #0b1220;
-  --color-panel: #121b2e;
-  --color-panel2: #1a2540;
-  --color-line: #26324d;
-  --color-ink: #e8edf7;
-  --color-muted: #93a1bd;
-  --color-accent: #f5b301;
-  --color-good: #22c55e;
-  --color-bad: #f87171;
+  --color-field: #07090f;
+  --color-panel: #0f1420;
+  --color-panel2: #182033;
+  --color-line: #232d45;
+  --color-ink: #f3f5fa;
+  --color-muted: #8f9bb6;
+  --color-accent: #ffc400;
+  --color-accent2: #ff3d6e;
+  --color-good: #2ee67a;
+  --color-bad: #ff5d5d;
+  --font-display: var(--font-oswald), "Arial Narrow", Impact, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html { color-scheme: dark; }
 body {
-  background: var(--color-field);
   color: var(--color-ink);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(1200px 500px at 15% -10%, rgb(255 196 0 / 0.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgb(255 61 110 / 0.10), transparent 60%),
+    repeating-linear-gradient(90deg, transparent 0 79px, rgb(255 255 255 / 0.025) 79px 80px),
+    var(--color-field);
+  background-attachment: fixed;
 }
-.card { @apply rounded-2xl border border-line bg-panel p-4 sm:p-5; }
-.btn { @apply inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2.5 font-semibold text-black transition hover:brightness-110 disabled:opacity-50; }
-.btn-ghost { @apply inline-flex items-center justify-center rounded-xl border border-line px-3 py-2 text-sm text-ink hover:bg-panel2; }
-.input { @apply w-full rounded-xl border border-line bg-field px-3 py-2.5 text-ink outline-none focus:border-accent; }
-.h2 { @apply mb-3 text-lg font-bold tracking-tight; }
+
+/* Display type: tall, condensed, uppercase, like a jersey or a broadcast lower third. */
+.display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; line-height: 0.95; }
+h1, .h2 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+
+.card {
+  @apply rounded-2xl border border-line p-4 sm:p-5;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 40%), var(--color-panel);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -15px rgb(0 0 0 / 0.8);
+}
+.btn {
+  @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 font-bold uppercase tracking-wide text-black transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  background: linear-gradient(180deg, #ffd84d, var(--color-accent));
+  box-shadow: 0 6px 20px -8px rgb(255 196 0 / 0.7);
+}
+.btn-ghost { @apply inline-flex items-center justify-center rounded-xl border border-line px-3 py-2 text-sm font-semibold text-ink transition hover:border-accent/60 hover:bg-panel2; }
+.input { @apply w-full rounded-xl border border-line bg-field px-3 py-2.5 text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/30; }
+.h2 { @apply mb-3 text-2xl font-bold; }
 .tbl { @apply w-full text-sm; }
 .tbl th { @apply px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted; }
 .tbl td { @apply border-t border-line px-2 py-2; }
 .num { font-variant-numeric: tabular-nums; }
+
+/* Diagonal jersey stripes for hero banners. */
+.stripes {
+  background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.05) 0 12px, transparent 12px 28px);
+}
+/* A game card with each team's color as a jersey stripe on the left. */
+.team-row { position: relative; }
+.team-row::before {
+  content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 4px; border-radius: 4px;
+  background: var(--team, var(--color-line));
+}
+.seed {
+  font-family: var(--font-display);
+  @apply grid h-6 min-w-6 place-items-center rounded-md px-1 text-sm;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--color-muted);
+}
+@keyframes pulse-live { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+.live-dot { animation: pulse-live 1.4s ease-in-out infinite; }

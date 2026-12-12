@@ -58,8 +58,8 @@ export default async function PlayoffsPage() {
   const managers = managersFrom(teams);
   const isManager = !!uid && managers.some((m) => m.userId === uid);
 
-  const teamProps: Record<number, { teamName: string; manager: string; avatarUrl: string | null; seed?: number }> = {};
-  for (const t of teams) teamProps[t.rosterId] = { teamName: t.teamName, manager: t.manager, avatarUrl: t.avatarUrl, seed: seedOf(t) };
+  const teamProps: Record<number, { teamName: string; manager: string; avatarUrl: string | null; color: string; seed?: number }> = {};
+  for (const t of teams) teamProps[t.rosterId] = { teamName: t.teamName, manager: t.manager, avatarUrl: t.avatarUrl, color: t.color, seed: seedOf(t) };
 
   // Championship total for the tiebreaker once the final is decided.
   const final = games.find((g) => g.isFinal);
@@ -88,25 +88,36 @@ export default async function PlayoffsPage() {
   const status = state.locked
     ? { tone: "bg-panel2 text-ink", text: `🔒 Picks locked ${fmtET(PICKS_LOCK_AT)}` }
     : state.open
-      ? { tone: "bg-good/20 text-good", text: `✅ Picks are open · lock in ${timeLeft(state.locksAt)} (${fmtET(state.locksAt)})` }
-      : { tone: "bg-accent/20 text-accent", text: `⏳ Picks open ${fmtET(state.opensAt)}, once seeds are final` };
+      ? { tone: "bg-good/15 text-good ring-1 ring-good/40", text: `🟢 Picks are open · lock in ${timeLeft(state.locksAt)} (${fmtET(state.locksAt)})` }
+      : { tone: "bg-accent/15 text-accent ring-1 ring-accent/40", text: `⏳ Picks open ${fmtET(state.opensAt)}, once seeds are final` };
 
   return (
     <div className="space-y-6">
-      <section className="card relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-6 -top-10 text-[9rem] opacity-10">🏆</div>
-        <p className="text-sm font-semibold uppercase tracking-widest text-accent">{league.season} playoffs · Weeks {firstWeek}–{firstWeek + Math.max(maxRound, 1) - 1}</p>
-        <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Playoff Bracket Challenge</h1>
-        <p className="mt-2 max-w-xl text-muted">
-          Everyone plays, even if your team missed the playoffs. Pick the winner of every playoff game.
-          {" "}{totalPossible(games, ROUND_POINTS) || 10} points up for grabs.
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${status.tone}`}>{status.text}</span>
-          {BRACKET_PRIZES.map((p) => (
-            <span key={p.place} className="rounded-full border border-line px-3 py-1 text-sm">{p.place}: <b>{p.prize}</b></span>
-          ))}
-          <Link href="/rules" className="text-sm text-muted underline">How scoring works</Link>
+      <section className="relative overflow-hidden rounded-3xl border border-line bg-[linear-gradient(135deg,#1a1205_0%,#0f1420_45%,#1a0712_100%)] p-5 sm:p-8">
+        <div className="stripes pointer-events-none absolute inset-0" />
+        <div className="pointer-events-none absolute -right-10 -top-16 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 left-1/3 h-60 w-60 rounded-full bg-accent2/20 blur-3xl" />
+        <div className="pointer-events-none absolute right-4 top-2 select-none text-[8rem] leading-none opacity-20 sm:right-10 sm:text-[11rem]">🏆</div>
+        <div className="relative">
+          <p className="display text-sm tracking-[0.25em] text-accent">{league.season} playoffs · Weeks {firstWeek}–{firstWeek + Math.max(maxRound, 1) - 1}</p>
+          <h1 className="display mt-2 text-5xl font-bold sm:text-7xl">
+            Bracket<br /><span className="bg-gradient-to-r from-accent via-[#ff8a3d] to-accent2 bg-clip-text text-transparent">Challenge</span>
+          </h1>
+          <p className="mt-3 max-w-xl text-[15px] text-ink/80">
+            Everyone plays, even if your season is over. Call every playoff game. {totalPossible(games, ROUND_POINTS) || 10} points up for grabs, and the cash goes to the best crystal ball in the league.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className={`rounded-full px-3 py-1.5 text-sm font-semibold ${status.tone}`}>{status.text}</span>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {BRACKET_PRIZES.map((p, i) => (
+              <div key={p.place} className={`rounded-xl border px-4 py-2 ${i === 0 ? "border-accent/60 bg-accent/10" : "border-line bg-field/50"}`}>
+                <div className="text-[11px] uppercase tracking-widest text-muted">{p.place} place</div>
+                <div className={`display text-3xl ${i === 0 ? "text-accent" : ""}`}>{p.prize}</div>
+              </div>
+            ))}
+            <Link href="/rules" className="self-end pb-2 text-sm text-muted underline">How scoring and tiebreakers work</Link>
+          </div>
         </div>
       </section>
 
@@ -118,8 +129,9 @@ export default async function PlayoffsPage() {
           <div className="grid gap-4 md:grid-cols-3">
             {[...new Set(games.map((g) => g.round))].map((r) => (
               <div key={r} className="space-y-3">
-                <h3 className="text-sm font-bold uppercase tracking-wide text-muted">
-                  {roundName(r, maxRound)} · Week {firstWeek + r - 1}
+                <h3 className="display flex items-baseline justify-between text-lg text-accent">
+                  <span>{roundName(r, maxRound)}</span>
+                  <span className="text-sm text-muted">Week {firstWeek + r - 1} · {ROUND_POINTS[r] ?? 1} pt{(ROUND_POINTS[r] ?? 1) > 1 ? "s" : ""}</span>
                 </h3>
                 {games.filter((g) => g.round === r).map((g) => (
                   <BracketGame key={g.m} g={g} chip={chip} seedOf={seedOf} scoreFor={scoreFor} />
@@ -145,6 +157,7 @@ export default async function PlayoffsPage() {
             teams={teamProps}
             initialPicks={myPicks?.picks ?? {}}
             initialTiebreaker={myPicks?.tiebreaker ?? null}
+            typicalTotal={teams.length && firstWeek > 1 ? Math.round((teams.reduce((a, t) => a + t.pf, 0) / teams.length / (firstWeek - 1)) * 2) : undefined}
             roundPoints={ROUND_POINTS}
           />
         ) : state.locked ? (
@@ -162,7 +175,7 @@ export default async function PlayoffsPage() {
             <ul className="grid gap-2 sm:grid-cols-2">
               {board.map(({ m, count, row }) => (
                 <li key={m.userId} className="flex items-center justify-between rounded-xl bg-field px-3 py-2">
-                  <TeamChip team={{ teamName: m.name, manager: m.name, avatarUrl: m.avatarUrl }} sub={false} />
+                  <TeamChip team={{ teamName: m.name, manager: m.name, avatarUrl: m.avatarUrl, color: m.color }} sub={false} />
                   <span className={`text-sm ${count === games.length && games.length && row?.tiebreaker != null ? "text-good" : "text-muted"}`}>
                     {count === 0 ? "No picks yet" : count === games.length && row?.tiebreaker != null ? "✓ Bracket in" : `${count}/${games.length} picked`}
                   </span>
@@ -231,19 +244,25 @@ function BracketGame({
     const won = g.w != null && g.w === rid;
     const lost = g.w != null && g.l === rid;
     return (
-      <div className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 ${won ? "bg-good/10" : ""} ${lost ? "opacity-50" : ""}`}>
+      <div
+        className={`team-row flex items-center justify-between gap-2 rounded-lg py-2 pl-3 pr-2 ${won ? "bg-good/10" : ""} ${lost ? "opacity-45" : ""}`}
+        style={{ ["--team" as string]: t?.color }}>
         {t ? <TeamChip team={t} /> : <span className="text-sm text-muted">Winner of game {from}</span>}
         <span className="flex items-center gap-2">
-          {t && seedOf(t) && <span className="text-xs text-muted">#{seedOf(t)}</span>}
-          {s != null && <span className={`num font-bold ${won ? "text-good" : ""}`}>{s.toFixed(2)}</span>}
+          {s != null && <span className={`display text-xl ${won ? "text-good" : ""}`}>{s.toFixed(2)}</span>}
+          {t && seedOf(t) && <span className="seed">{seedOf(t)}</span>}
         </span>
       </div>
     );
   };
   return (
-    <div className="rounded-xl border border-line bg-panel p-2">
-      <div className="mb-1 px-2 text-[11px] uppercase tracking-wide text-muted">Game {g.m}{g.isFinal ? " · 🏆 Title" : ""}</div>
+    <div className={`rounded-xl border bg-panel p-1.5 ${g.isFinal ? "border-accent/60 shadow-[0_0_30px_-10px_rgb(255_196_0/0.6)]" : "border-line"}`}>
+      <div className="flex items-center justify-between px-2 pb-1 pt-0.5 text-[11px] uppercase tracking-widest text-muted">
+        <span>Game {g.m}{g.isFinal ? " · 🏆 Title" : ""}</span>
+        {g.w != null ? <span className="text-good">Final</span> : scoreFor(g, g.t1) != null || scoreFor(g, g.t2) != null ? <span className="text-accent2"><span className="live-dot">●</span> Live</span> : null}
+      </div>
       {side(g.t1, g.t1From)}
+      <div className="mx-3 border-t border-dashed border-line" />
       {side(g.t2, g.t2From)}
     </div>
   );
