@@ -5,6 +5,7 @@ import { computeStats, getSeasonWeeks, type Game as SeasonGame, type TeamStats }
 import { MATCHUP_STORIES, PROFILES, storyKey } from "@/lib/profiles";
 import { FightCard, type Fighter } from "@/components/FightCard";
 import { SoundToggle } from "@/components/SoundToggle";
+import { WalkoutMusic } from "@/components/WalkoutMusic";
 import { ToiletDivider } from "@/components/ToiletDivider";
 
 export const dynamic = "force-dynamic";
@@ -145,7 +146,7 @@ export default async function TaleOfTheTapePage() {
             <span className="tott-big display block -skew-x-12 text-[6.5rem] italic leading-[0.85] sm:text-[10rem]">TAPE</span>
           </h1>
           <p className="mt-5 max-w-xl text-ink/80">Every playoff matchup, broken down: the numbers, the season series, and what these two have been saying in the chat. Updates by itself as the bracket moves.</p>
-          <div className="mt-4"><SoundToggle /></div>
+          <div className="mt-4 flex flex-col items-start gap-3"><WalkoutMusic videoId="zeKE0NHUtUw" /><SoundToggle /></div>
         </div>
       </section>
       {cards.filter(Boolean).length === 0 ? (

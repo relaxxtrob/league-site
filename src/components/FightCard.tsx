@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
-import { announce, bigHit, duck, whoosh } from "@/lib/sfx";
+import { bigHit, whoosh } from "@/lib/sfx";
 
 export type Fighter = {
   teamName: string;
@@ -17,9 +17,6 @@ export type Fighter = {
   quote?: string;
   tape: { label: string; value: string; edge?: boolean }[];
 };
-
-/** What the announcer calls each fighter: nickname if they have one, else the manager name without digits. */
-const callName = (f: Fighter) => (f.nickname ?? f.manager).replace(/[0-9_]+/g, " ").trim() || f.teamName;
 
 function Portrait({ f, side }: { f: Fighter; side: "l" | "r" }) {
   const shape = side === "l" ? "polygon(0 0,100% 0,86% 100%,0 100%)" : "polygon(14% 0,100% 0,100% 100%,0 100%)";
@@ -129,12 +126,10 @@ export function FightCard({ a, b, label, headline, story, live, quiet }: { a: Fi
           return;
         }
         setRun(true);
-        duck(3);
         whoosh(0, 0.22);
         whoosh(0.42, 0.14);
         bigHit(0.72);
         whoosh(1.95, 0.18);
-        announce(`${callName(a)}... versus... ${callName(b)}!`, 0.15);
         timers.push(window.setTimeout(() => setShow(true), 2000));
         timers.push(window.setTimeout(() => setIntroDone(true), 2450));
       },

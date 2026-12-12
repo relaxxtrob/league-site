@@ -1,20 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { enableMusic, impact, setSound, soundOn, stopMusic, unlockAudio } from "@/lib/sfx";
+import { impact, setSound, soundOn, unlockAudio } from "@/lib/sfx";
 
-/** Sound on/off for Tale of the Tape. On = background battle music, intro hits and the announcer. */
+/** Sound effects on/off for the Tale of the Tape intros. */
 export function SoundToggle() {
   const [on, setOn] = useState(false);
   useEffect(() => {
     setOn(soundOn());
     unlockAudio();
-    enableMusic(true);
-    const vis = () => (document.hidden ? stopMusic() : enableMusic(true));
-    document.addEventListener("visibilitychange", vis);
-    return () => {
-      document.removeEventListener("visibilitychange", vis);
-      enableMusic(false);
-    };
   }, []);
   return (
     <button
@@ -23,17 +16,11 @@ export function SoundToggle() {
         const next = !on;
         setSound(next);
         setOn(next);
-        if (next) {
-          setTimeout(() => impact(0, 0.5), 60);
-          enableMusic(true);
-        } else {
-          stopMusic();
-          if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
-        }
+        if (next) setTimeout(() => impact(0, 0.5), 60);
       }}
       className={`display rounded-full border px-3 py-1.5 text-sm transition ${on ? "border-accent bg-accent/15 text-accent" : "border-line text-muted hover:text-ink"}`}
       aria-pressed={on}>
-      {on ? "🔊 Sound on · music playing" : "🔇 Sound off · tap for music + announcer"}
+      {on ? "🔊 Hit sounds on" : "🔇 Hit sounds off"}
     </button>
   );
 }
