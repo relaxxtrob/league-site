@@ -2,8 +2,8 @@ import { adminClearPicks, adminLogout, adminSetSetting } from "@/app/actions";
 import { isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getLeagueData, managersFrom } from "@/lib/league";
-import { awardsStatus, picksState } from "@/lib/state";
-import { fmtET } from "@/lib/config";
+import { awardsIsAuto, awardsStatus, picksState } from "@/lib/state";
+import { AWARDS_REVEAL_AT, fmtET } from "@/lib/config";
 import { AdminLogin } from "@/components/AdminLogin";
 import { AdminPins } from "@/components/AdminPins";
 
@@ -30,7 +30,7 @@ export default async function AdminPage() {
     );
   }
   const store = db();
-  const [{ teams }, rows, picks, pState, aStatus] = await Promise.all([getLeagueData(), store.listManagers(), store.allPicks(), picksState(), awardsStatus()]);
+  const [{ teams }, rows, picks, pState, aStatus, aAuto] = await Promise.all([getLeagueData(), store.listManagers(), store.allPicks(), picksState(), awardsStatus(), awardsIsAuto()]);
   const managers = managersFrom(teams);
   const now = new Date();
   const list = managers.map((m) => {
@@ -93,10 +93,14 @@ export default async function AdminPage() {
 
       <section className="card space-y-3">
         <h2 className="h2">🗳️ Awards voting</h2>
+        <p className="text-sm text-muted">
+          Status: <b className="text-ink">{aStatus}</b>. On automatic, voting opens with bracket picks and results are revealed {fmtET(AWARDS_REVEAL_AT)}, before the championship.
+        </p>
         <div className="flex flex-wrap gap-2">
-          <SettingButton k="awards_status" v="closed" label="Closed" active={aStatus === "closed"} />
-          <SettingButton k="awards_status" v="open" label="Open voting" active={aStatus === "open"} />
-          <SettingButton k="awards_status" v="revealed" label="Close and reveal results" active={aStatus === "revealed"} />
+          <SettingButton k="awards_status" v="auto" label="Automatic (recommended)" active={aAuto} />
+          <SettingButton k="awards_status" v="closed" label="Closed" active={!aAuto && aStatus === "closed"} />
+          <SettingButton k="awards_status" v="open" label="Open voting" active={!aAuto && aStatus === "open"} />
+          <SettingButton k="awards_status" v="revealed" label="Close and reveal results" active={!aAuto && aStatus === "revealed"} />
         </div>
       </section>
     </div>

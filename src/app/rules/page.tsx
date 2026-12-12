@@ -24,7 +24,7 @@ export default function RulesPage() {
         <ul className="list-disc space-y-1 pl-5 text-muted">
           <li>League voted, just for bragging rights. No money.</li>
           <li>One vote per manager per award. You can&apos;t vote for yourself. Ties are co-winners.</li>
-          <li>Voting opens during the championship week and closes after the final. Results are revealed after voting closes.</li>
+          <li>Voting opens when bracket picks open (Tue Dec 15) and closes Wed Dec 30 at 9 PM ET. Winners are revealed right then, before the championship game.</li>
           <li>The awards: {AWARD_CATEGORIES.map((c) => `${c.emoji} ${c.name}`).join(", ")}.</li>
         </ul>
       </section>

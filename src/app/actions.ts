@@ -147,7 +147,7 @@ export async function adminSetSetting(form: FormData) {
   await requireAdmin();
   const key = String(form.get("key"));
   const value = String(form.get("value"));
-  const allowed: Record<string, string[]> = { picks_open: ["yes", "no"], awards_status: ["closed", "open", "revealed"] };
+  const allowed: Record<string, string[]> = { picks_open: ["yes", "no"], awards_status: ["auto", "closed", "open", "revealed"] };
   if (!allowed[key]?.includes(value)) throw new Error("Bad setting");
   await db().setSetting(key, value);
   revalidatePath("/", "layout");
