@@ -6,7 +6,7 @@ const KEY = "tott-sound";
 let ctx: AudioContext | null = null;
 let unlockBound = false;
 
-export const soundOn = () => typeof window !== "undefined" && localStorage.getItem(KEY) === "on";
+export const soundOn = () => typeof window !== "undefined" && localStorage.getItem(KEY) !== "off";
 
 function getCtx() {
   if (!ctx) {
@@ -123,42 +123,100 @@ export function flush(delay = 0, vol = 0.3) {
   src.stop(t + 1.3);
 }
 
-/** A bigger knockout-style hit: boom, crack and a short echo tail. */
-export function bigHit(delay = 0, vol = 0.9) {
+/**
+ * The VS impact: a rising swoosh into a punchy hit, with a sharp crack, a crunchy mid,
+ * a short metallic "shing" sparkle and a sub tail, all through a compressor so it lands hard.
+ * `at` is when the hit lands (seconds from now); the riser starts just before it.
+ */
+export function bigHit(at = 0, vol = 0.9) {
   const c = ready();
   if (!c) return;
-  const t = c.currentTime + delay;
-  const out = c.createGain();
-  out.gain.value = 1;
-  const echo = c.createDelay();
-  echo.delayTime.value = 0.13;
-  const fb = c.createGain();
-  fb.gain.value = 0.35;
-  out.connect(c.destination);
-  out.connect(echo);
-  echo.connect(fb).connect(echo);
-  echo.connect(c.destination);
+  const t = c.currentTime + at;
+  const comp = c.createDynamicsCompressor();
+  comp.threshold.value = -18;
+  comp.ratio.value = 6;
+  comp.attack.value = 0.002;
+  comp.release.value = 0.2;
+  const master = c.createGain();
+  master.gain.value = vol;
+  comp.connect(master).connect(c.destination);
+
+  // Riser (reverse swoosh) leading into the hit
+  const rs = Math.max(c.currentTime, t - 0.35);
+  if (t - rs > 0.1) {
+    const n = noise(c, t - rs + 0.02);
+    const hp = c.createBiquadFilter();
+    hp.type = "bandpass";
+    hp.Q.value = 0.8;
+    hp.frequency.setValueAtTime(500, rs);
+    hp.frequency.exponentialRampToValueAtTime(6000, t);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, rs);
+    g.gain.exponentialRampToValueAtTime(0.35, t - 0.01);
+    g.gain.linearRampToValueAtTime(0, t);
+    n.connect(hp).connect(g).connect(comp);
+    n.start(rs);
+  }
+
+  // Crack: a very short bright transient
+  const cr = noise(c, 0.02);
+  const crf = c.createBiquadFilter();
+  crf.type = "highpass";
+  crf.frequency.value = 2500;
+  const crg = c.createGain();
+  crg.gain.setValueAtTime(1, t);
+  crg.gain.exponentialRampToValueAtTime(0.0001, t + 0.02);
+  cr.connect(crf).connect(crg).connect(comp);
+  cr.start(t);
+
+  // Body: pitched-down punch
   const o = c.createOscillator();
-  o.type = "triangle";
-  o.frequency.setValueAtTime(220, t);
-  o.frequency.exponentialRampToValueAtTime(30, t + 0.5);
+  o.type = "sine";
+  o.frequency.setValueAtTime(120, t);
+  o.frequency.exponentialRampToValueAtTime(42, t + 0.2);
   const og = c.createGain();
-  og.gain.setValueAtTime(vol, t);
-  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-  o.connect(og).connect(out);
+  og.gain.setValueAtTime(1.2, t);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+  o.connect(og).connect(comp);
   o.start(t);
-  o.stop(t + 0.72);
-  const n = noise(c, 0.35);
+  o.stop(t + 0.36);
+
+  // Crunch: distorted mid noise
+  const cn = noise(c, 0.12);
+  const bp = c.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 900;
+  bp.Q.value = 0.9;
   const ws = c.createWaveShaper();
   const curve = new Float32Array(256);
-  for (let i = 0; i < 256; i++) { const x = (i / 128) - 1; curve[i] = Math.tanh(4 * x); }
+  for (let i = 0; i < 256; i++) curve[i] = Math.tanh(6 * (i / 128 - 1));
   ws.curve = curve;
-  const ng = c.createGain();
-  ng.gain.setValueAtTime(vol * 0.6, t);
-  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-  n.connect(ws).connect(ng).connect(out);
-  n.start(t);
-  n.stop(t + 0.35);
-  // Disconnect the echo loop once it has died out.
-  setTimeout(() => { try { fb.disconnect(); echo.disconnect(); out.disconnect(); } catch {} }, (delay + 2) * 1000);
+  const cg = c.createGain();
+  cg.gain.setValueAtTime(0.7, t);
+  cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+  cn.connect(bp).connect(ws).connect(cg).connect(comp);
+  cn.start(t);
+
+  // Shing: inharmonic metallic sparkle
+  for (const [f, v] of [[1318, 0.08], [1997, 0.06], [2951, 0.05], [4127, 0.035]] as const) {
+    const s = c.createOscillator();
+    s.type = "sine";
+    s.frequency.value = f;
+    const sg = c.createGain();
+    sg.gain.setValueAtTime(v, t + 0.005);
+    sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    s.connect(sg).connect(comp);
+    s.start(t);
+    s.stop(t + 0.82);
+  }
+
+  // Sub tail
+  const sub = c.createOscillator();
+  sub.frequency.value = 52;
+  const subg = c.createGain();
+  subg.gain.setValueAtTime(0.5, t + 0.03);
+  subg.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+  sub.connect(subg).connect(comp);
+  sub.start(t);
+  sub.stop(t + 0.56);
 }

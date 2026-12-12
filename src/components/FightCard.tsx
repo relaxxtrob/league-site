@@ -126,10 +126,9 @@ export function FightCard({ a, b, label, headline, story, live, quiet }: { a: Fi
           return;
         }
         setRun(true);
-        whoosh(0, 0.22);
-        whoosh(0.42, 0.14);
+        whoosh(0, 0.18);
         bigHit(0.72);
-        whoosh(1.95, 0.18);
+        whoosh(1.95, 0.12);
         timers.push(window.setTimeout(() => setShow(true), 2000));
         timers.push(window.setTimeout(() => setIntroDone(true), 2450));
       },
