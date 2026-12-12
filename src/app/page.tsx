@@ -118,6 +118,9 @@ export default async function PlayoffsPage() {
             ))}
             <Link href="/rules" className="self-end pb-2 text-sm text-muted underline">How scoring and tiebreakers work</Link>
           </div>
+          <div className="mt-5">
+            <Link href="/fight-night" className="btn">🥊 See the Fight Night previews</Link>
+          </div>
         </div>
       </section>
 

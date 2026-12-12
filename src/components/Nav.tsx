@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   { href: "/", label: "🏆 Playoffs" },
+  { href: "/fight-night", label: "🥊 Fight Night" },
   { href: "/standings", label: "Standings" },
   { href: "/stats", label: "Season stats" },
   { href: "/matchups", label: "Matchups" },

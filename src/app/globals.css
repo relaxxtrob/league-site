@@ -70,3 +70,4 @@ h1, .h2 { font-family: var(--font-display); text-transform: uppercase; letter-sp
 }
 @keyframes pulse-live { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
 .live-dot { animation: pulse-live 1.4s ease-in-out infinite; }
+@keyframes bell { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-14deg) } 75% { transform: rotate(14deg) } }
