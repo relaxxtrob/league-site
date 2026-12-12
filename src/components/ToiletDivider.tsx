@@ -29,7 +29,7 @@ export function ToiletDivider({ weeks }: { weeks: string }) {
       <div className="flush-text relative">
         <p className="display mt-4 text-sm tracking-[0.3em] text-[#8fd3b6]">Meanwhile, at the bottom of the league · {weeks}</p>
         <h2 className="display mt-1 text-4xl sm:text-6xl">The Toilet Bowl</h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-muted">No belts, no prize money, no dignity. Just the four teams that missed the playoffs, fighting to not be the worst.</p>
+        <p className="mx-auto mt-2 max-w-md text-sm text-muted">No rings, no prize money, no dignity. Just the four teams that missed the playoffs, fighting to not be the worst.</p>
       </div>
     </section>
   );

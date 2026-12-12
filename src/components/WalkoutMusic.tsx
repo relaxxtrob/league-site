@@ -60,7 +60,14 @@ export function WalkoutMusic({ videoId }: { videoId: string }) {
         title="Walkout music"
         allow="autoplay; encrypted-media"
         referrerPolicy="strict-origin-when-cross-origin"
-        onLoad={() => cmd("setVolume", [VOLUME])}
+        onLoad={() => {
+          cmd("setVolume", [VOLUME]);
+          // Arrived by clicking a tab on this site? Then the browser already counts a tap, so start right away.
+          const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+          if (ua?.hasBeenActive && localStorage.getItem("tott-music") !== "off") {
+            for (const ms of [300, 1000, 2000]) setTimeout(() => { cmd("playVideo"); cmd("setVolume", [VOLUME]); cmd("unMute"); setStarted(true); }, ms);
+          }
+        }}
       />
       {!started && !muted && <div className="px-2 py-1 text-[10px] text-muted">Starts on your first tap or click</div>}
     </div>

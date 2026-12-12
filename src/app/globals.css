@@ -74,7 +74,7 @@ h1, .h2 { font-family: var(--font-display); text-transform: uppercase; letter-sp
 /* Tale of the Tape intro: a fighting-game style versus screen. */
 .vs .vs-left { transform: translateX(-105%); }
 .vs .vs-right { transform: translateX(105%); }
-.vs .vs-portrait-l, .vs .vs-portrait-r, .vs .vs-plate-l, .vs .vs-plate-r, .vs .vs-seam, .vs .vs-flash, .vs .vs-shock, .vs .vs-letters { opacity: 0; }
+.vs .vs-ball, .vs .vs-portrait-l, .vs .vs-portrait-r, .vs .vs-plate-l, .vs .vs-plate-r, .vs .vs-seam, .vs .vs-flash, .vs .vs-shock, .vs .vs-letters { opacity: 0; }
 .vs .vs-shock, .vs .vs-letters { transform: translate(-50%, -50%); }
 .vs-text { display: inline-block; font-style: italic; background: linear-gradient(180deg, #fff 0%, #ffe680 35%, #ffc400 55%, #ff7a00 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 3px #1a0d00; filter: drop-shadow(0 6px 0 #000) drop-shadow(0 0 22px rgb(255 160 0 / .8)); }
 .vs-run { animation: vs-shake .32s .72s linear; }
@@ -132,3 +132,11 @@ h1, .h2 { font-family: var(--font-display); text-transform: uppercase; letter-sp
 @keyframes tott-beam-l { from { transform: rotate(-28deg) } to { transform: rotate(18deg) } }
 @keyframes tott-beam-r { from { transform: rotate(26deg) } to { transform: rotate(-16deg) } }
 @media (prefers-reduced-motion: reduce) { .tott-big, .tott-top, .tott-beam { animation: none !important; } }
+
+/* Football field: yard lines every 10%, small hash marks between. */
+.turf-lines { background:
+  repeating-linear-gradient(90deg, rgb(255 255 255 / .10) 0 2px, transparent 2px 10%),
+  repeating-linear-gradient(90deg, transparent 0 calc(2% - 1px), rgb(255 255 255 / .06) calc(2% - 1px) 2%) top / 100% 10px no-repeat,
+  repeating-linear-gradient(90deg, transparent 0 calc(2% - 1px), rgb(255 255 255 / .06) calc(2% - 1px) 2%) bottom / 100% 10px no-repeat; }
+.vs-run .vs-ball { animation: vs-ball .5s .22s cubic-bezier(.3,.6,.6,1) both; }
+@keyframes vs-ball { 0% { opacity: 1; transform: translate(-30%, 40%) rotate(-30deg) } 100% { opacity: 0; transform: translate(min(60vw, 560px), -10%) rotate(700deg) scale(.6) } }

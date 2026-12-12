@@ -48,7 +48,8 @@ function Plate({ f, side }: { f: Fighter; side: "l" | "r" }) {
  * then the halves split apart to reveal the card.
  */
 function Intro({ a, b, run }: { a: Fighter; b: Fighter; run: boolean }) {
-  const speed = (c: string) => `repeating-linear-gradient(100deg, transparent 0 22px, ${c}22 22px 24px), linear-gradient(135deg, ${c} 0%, #05060a 85%)`;
+  // Team color fading to dark turf, with yard lines running across.
+  const speed = (c: string) => `repeating-linear-gradient(100deg, transparent 0 54px, rgb(255 255 255 / .22) 54px 58px), linear-gradient(135deg, ${c} 0%, #0a2414 85%)`;
   return (
     <div className={`vs absolute inset-0 z-20 overflow-hidden ${run ? "vs-run" : ""}`} aria-hidden>
       <div className="vs-bg absolute inset-0 bg-[#05060a]" />
@@ -68,6 +69,7 @@ function Intro({ a, b, run }: { a: Fighter; b: Fighter; run: boolean }) {
           <div className="vs-plate-r absolute bottom-[6%] right-[4%] max-w-[52%] sm:bottom-[8%]"><Plate f={b} side="r" /></div>
         </div>
         <div className="vs-seam absolute left-1/2 top-[-10%] h-[120%] w-2 -translate-x-1/2 rotate-[12deg] bg-white" style={{ boxShadow: "0 0 30px 8px #fff, 0 0 60px 20px rgb(255 196 0 / .6)" }} />
+        <div className="vs-ball absolute left-0 top-[30%] text-6xl sm:text-7xl">🏈</div>
         <div className="vs-flash absolute inset-0 bg-white" />
         <div className="vs-shock absolute left-1/2 top-[44%] h-32 w-32 rounded-full border-[6px] border-white" />
         <div className="vs-letters display absolute left-1/2 top-[44%] text-[7rem] leading-none sm:text-[10rem]">
@@ -147,7 +149,7 @@ export function FightCard({ a, b, label, headline, story, live, quiet }: { a: Fi
       {!introDone && <Intro a={a} b={b} run={run} />}
       {/* Each fighter's color floods in from their corner. */}
       <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(100deg, ${a.color}33 0%, transparent 45%, transparent 55%, ${b.color}33 100%)` }} />
-      <div className="stripes pointer-events-none absolute inset-0 opacity-60" />
+      <div className="turf-lines pointer-events-none absolute inset-0 opacity-50" />
 
       <div className="relative flex items-center justify-between px-4 pt-4 text-[11px] uppercase tracking-widest text-muted sm:px-6">
         <span className="display text-sm text-accent">{label}</span>
@@ -164,7 +166,7 @@ export function FightCard({ a, b, label, headline, story, live, quiet }: { a: Fi
 
       {/* Tale of the tape */}
       <div className={`relative mx-3 rounded-2xl border border-line bg-field/70 p-3 transition-opacity delay-700 duration-500 sm:mx-6 ${show ? "opacity-100" : "opacity-0"}`}>
-        <div className="display mb-2 text-center text-sm tracking-[0.25em] text-muted">Tale of the tape</div>
+        <div className="display mb-2 text-center text-sm tracking-[0.25em] text-muted">🏈 Scouting report</div>
         <div className="space-y-1">
           {a.tape.map((row, i) => {
             const r2 = b.tape[i];
