@@ -116,6 +116,6 @@ export const GAME_NOTES: Record<string, string> = {
   "3:3-7": "This was the Game of the Week, and it lived up to it. Don called it \"Game of the year\" in real time, ybrayyy agreed (\"peak game\"), and when it ended Don was 3-0 and ybrayyy announced that Jalen Hurts was \"getting a dm currently.\"",
   "1:1-2": "Opening week, and Max dropped 178 on the commissioner. Weeks later, when Trob asked when he got that Eagles jersey, Max had the line ready: \"Right before I put 178 on your head.\"",
   "12:5-9": "Mark's team is literally named \"ahhhh almost almost,\" and he lost the closest game of the season by 1.34 points. You can't write it better than that.",
-  "5:7-8": "The Ghost showed up. Ryley, the league's quietest manager, dropped 167 and handed ybrayyy one of the tougher losses of his season.",
+  "5:7-8": "The Ghost showed up. Ryley, the league's quietest manager, dropped 167 and handed ybrayyy one of the toughest losses of the year.",
 };
 export const gameKey = (week: number, a: number, b: number) => `${week}:${storyKey(a, b)}`;
