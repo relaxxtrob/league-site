@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AWARD_CATEGORIES } from "@/lib/config";
+import { AWARD_CATEGORIES, AWARDS_REVEAL_AT, fmtET } from "@/lib/config";
 import { getLeagueData, managersFrom } from "@/lib/league";
 import { computeStats, getSeasonWeeks } from "@/lib/stats";
 import { awardsStatus } from "@/lib/state";
@@ -79,7 +79,7 @@ export default async function AwardsPage() {
         <h1 className="text-3xl font-black">End-of-year awards</h1>
         <p className="mt-1 text-muted">League voted, bragging rights only. One vote per award, no voting for yourself.</p>
         <p className="mt-3 inline-block rounded-full bg-panel2 px-3 py-1 text-sm font-semibold">
-          {status === "closed" ? "🗳️ Voting opens during championship week" : status === "open" ? `🗳️ Voting is open · ${voters.size}/${managers.length} have voted` : "🎉 Results are in"}
+          {status === "closed" ? "🗳️ Voting opens when bracket picks open" : status === "open" ? `🗳️ Voting is open until ${fmtET(AWARDS_REVEAL_AT)} · ${voters.size}/${managers.length} have voted` : "🎉 Results are in"}
         </p>
       </section>
 

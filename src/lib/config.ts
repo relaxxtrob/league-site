@@ -11,6 +11,10 @@ export const PICKS_OPEN_AT = new Date(process.env.PICKS_OPEN_AT || "2026-12-15T1
 // Picks lock at Week 15 kickoff: Thursday Dec 17, 8:15 PM ET.
 export const PICKS_LOCK_AT = new Date(process.env.PICKS_LOCK_AT || "2026-12-18T01:15:00Z");
 
+// Awards voting opens with bracket picks and closes, with results revealed, before the championship:
+// Wednesday Dec 30, 9:00 PM ET (Week 17 starts Thursday Dec 31). The admin page can override.
+export const AWARDS_REVEAL_AT = new Date(process.env.AWARDS_REVEAL_AT || "2026-12-31T02:00:00Z");
+
 // Points for a correct pick, by playoff round (1 = first round).
 export const ROUND_POINTS: Record<number, number> = { 1: 1, 2: 2, 3: 4 };
 
