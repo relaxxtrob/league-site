@@ -65,17 +65,22 @@ export default async function PlayoffsPage() {
   const final = games.find((g) => g.isFinal);
   const finalTotal = final?.w != null ? (scoreFor(final, final.t1) ?? 0) + (scoreFor(final, final.t2) ?? 0) : null;
 
+  // Ranking: points, then (1) picked the right champion, then (2) closest guess of the
+  // championship game's combined score. Still tied after that = split the prize.
+  const champ = final?.w ?? null;
+  const tbDiff = (r?: PickRow) => (finalTotal == null || r?.tiebreaker == null ? Infinity : Math.abs(r.tiebreaker - finalTotal));
   const board = managers
     .map((m) => {
       const row = allPicks.find((p) => p.user_id === m.userId);
       const picks: Picks = row?.picks ?? {};
-      return { m, row, picks, score: scorePicks(games, picks, ROUND_POINTS), count: Object.keys(picks).length };
+      const gotChamp = champ != null && final != null && picks[String(final.m)] === champ;
+      return { m, row, picks, gotChamp, score: scorePicks(games, picks, ROUND_POINTS), count: Object.keys(picks).length };
     })
     .sort(
       (a, b) =>
         b.score.points - a.score.points ||
-        (finalTotal != null
-          ? Math.abs((a.row?.tiebreaker ?? 9999) - finalTotal) - Math.abs((b.row?.tiebreaker ?? 9999) - finalTotal)
+        (champ != null
+          ? Number(b.gotChamp) - Number(a.gotChamp) || tbDiff(a.row) - tbDiff(b.row)
           : b.score.maxPoints - a.score.maxPoints) ||
         a.m.name.localeCompare(b.m.name),
     );

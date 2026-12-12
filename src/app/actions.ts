@@ -1,11 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { AWARD_CATEGORIES } from "@/lib/config";
 import { db } from "@/lib/db";
 import {
-  adminPasswordOk, checkPin, currentUserId, endAdminSession, endSession,
+  checkAdminPassword, checkPin, currentUserId, endAdminSession, endSession,
   hashPin, isAdmin, newPin, startAdminSession, startSession,
 } from "@/lib/auth";
 import { getLeagueData, managersFrom } from "@/lib/league";
@@ -13,7 +14,7 @@ import { getWinnersBracket } from "@/lib/sleeper";
 import { challengeGames, cleanPicks, type Picks } from "@/lib/bracket";
 import { awardsStatus, picksState } from "@/lib/state";
 
-export type FormState = { ok?: boolean; error?: string; message?: string; pins?: { name: string; pin: string }[] };
+export type FormState = { ok?: boolean; error?: string; message?: string; pins?: { name: string; pin: string; link: string }[] };
 
 async function leagueManagers() {
   const { teams } = await getLeagueData();
@@ -32,7 +33,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   if (!(await leagueManagers()).some((m) => m.userId === userId)) return { error: "Pick your name from the list." };
   const res = await checkPin(userId, pin);
   if (!res.ok) return { error: res.error };
-  await startSession(userId);
+  await startSession(userId, res.version);
   redirect(safeNext(form.get("next")));
 }
 
@@ -100,7 +101,8 @@ export async function saveVotes(_: FormState, form: FormData): Promise<FormState
 
 // ---------- Admin ----------
 export async function adminLogin(_: FormState, form: FormData): Promise<FormState> {
-  if (!adminPasswordOk(String(form.get("password") ?? ""))) return { error: "Wrong password." };
+  const res = await checkAdminPassword(String(form.get("password") ?? ""));
+  if (!res.ok) return { error: res.error };
   await startAdminSession();
   redirect("/admin");
 }
@@ -108,6 +110,13 @@ export async function adminLogin(_: FormState, form: FormData): Promise<FormStat
 export async function adminLogout() {
   await endAdminSession();
   redirect("/");
+}
+
+async function siteOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
 }
 
 async function requireAdmin() {
@@ -123,11 +132,12 @@ export async function adminMakePins(_: FormState, form: FormData): Promise<FormS
   const existing = new Map((await store.listManagers()).map((m) => [m.user_id, m]));
   const who = target === "__missing__" ? managers.filter((m) => !existing.get(m.userId)?.pin_hash) : managers.filter((m) => m.userId === target);
   if (!who.length) return { message: "Everyone already has a PIN." };
-  const pins: { name: string; pin: string }[] = [];
+  const origin = await siteOrigin();
+  const pins: { name: string; pin: string; link: string }[] = [];
   for (const m of who) {
     const pin = newPin();
     await store.upsertManager({ user_id: m.userId, pin_hash: hashPin(pin), failed_attempts: 0, locked_until: null });
-    pins.push({ name: m.name, pin });
+    pins.push({ name: m.name, pin, link: `${origin}/go/${m.userId}-${pin.replace("-", "")}` });
   }
   revalidatePath("/admin");
   return { ok: true, pins };

@@ -10,6 +10,7 @@ import { logout } from "./actions";
 export const metadata: Metadata = {
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
   description: "Playoff bracket challenge, awards and season stats for the league.",
+  robots: { index: false, follow: false },
 };
 export const viewport: Viewport = { themeColor: "#0b1220", width: "device-width", initialScale: 1 };
 
