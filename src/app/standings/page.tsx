@@ -45,7 +45,7 @@ export default async function StandingsPage() {
   const hi = Math.max(...[...extra.values()].map((e) => e.ceil));
   const xPct = (v: number) => ((v - lo) / Math.max(1, hi - lo)) * 100;
   const luckRows = s ? [...s.teams.values()].sort((a, b) => b.luck - a.luck) : [];
-  const maxLuck = Math.max(1, ...luckRows.map((x) => Math.abs(x.luck)));
+  const weekCount = s ? weeks.length : 0;
   const steadiest = [...extra.entries()].sort((a, b) => a[1].sd - b[1].sd)[0];
   const wildest = [...extra.entries()].sort((a, b) => b[1].sd - a[1].sd)[0];
   const toughest = [...extra.entries()].sort((a, b) => b[1].sos - a[1].sos)[0];
@@ -171,22 +171,37 @@ export default async function StandingsPage() {
 
             <section className="card">
               <h2 className="h2">Lucky or good?</h2>
-              <p className="mb-3 text-sm text-muted">Real wins minus the wins their weekly scores deserved (from the all-play record). Right = lucky, left = robbed.</p>
-              <ul className="space-y-2">
-                {luckRows.map((x) => (
-                  <li key={x.rosterId} className="grid grid-cols-[8rem_1fr_3rem] items-center gap-2 text-sm sm:grid-cols-[10rem_1fr_3rem]" title={`${t(x.rosterId)?.teamName}: ${x.actualWins} real wins, ${f1(x.expectedWins)} expected`}>
-                    <span className="truncate">{t(x.rosterId)?.teamName}</span>
-                    <div className="relative h-4">
-                      <div className="absolute inset-y-0 left-1/2 w-px bg-line" />
-                      <div
-                        className={`absolute inset-y-0 ${x.luck >= 0 ? "rounded-r bg-accent" : "rounded-l bg-[#338ced]"}`}
-                        style={x.luck >= 0 ? { left: "50%", width: `${(x.luck / maxLuck) * 50}%` } : { right: "50%", width: `${(-x.luck / maxLuck) * 50}%` }}
-                      />
-                    </div>
-                    <span className="num text-right font-semibold">{x.luck >= 0 ? "+" : ""}{f1(x.luck)}</span>
-                  </li>
-                ))}
+              <p className="mb-2 text-sm text-muted">
+                <b className="text-ink">Deserved wins</b> = what your record would be if each week your score counted against all 9 teams, not just your opponent. Beat 7 of 9 that week and you earn 0.78 of a win. More real wins than deserved = lucky schedule.
+              </p>
+              <div className="mb-3 flex flex-wrap gap-4 text-xs text-muted">
+                <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-full bg-ink" /> Real wins</span>
+                <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-full border-2 border-muted" /> Deserved wins</span>
+              </div>
+              <ul className="space-y-3">
+                {luckRows.map((x) => {
+                  const pos = (w: number) => `${(w / Math.max(1, weekCount)) * 100}%`;
+                  const lo = Math.min(x.actualWins, x.expectedWins);
+                  const hi = Math.max(x.actualWins, x.expectedWins);
+                  const verdict = x.luck >= 0.75 ? { text: `Lucky +${f1(x.luck)}`, cls: "text-accent" } : x.luck <= -0.75 ? { text: `Robbed ${f1(x.luck)}`, cls: "text-[#5aa9ff]" } : { text: "Earned it", cls: "text-muted" };
+                  return (
+                    <li key={x.rosterId} className="text-sm" title={`${t(x.rosterId)?.teamName}: ${x.actualWins} real wins, ${f1(x.expectedWins)} deserved`}>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="truncate font-semibold">{t(x.rosterId)?.teamName}</span>
+                        <span className={`display shrink-0 text-sm ${verdict.cls}`}>{verdict.text}</span>
+                      </div>
+                      <div className="relative mt-1 h-4">
+                        <div className="absolute inset-x-0 top-1/2 h-px bg-line" />
+                        <div className={`absolute top-1/2 h-1 -translate-y-1/2 rounded ${x.luck >= 0 ? "bg-accent" : "bg-[#338ced]"}`} style={{ left: pos(lo), width: `calc(${pos(hi)} - ${pos(lo)})` }} />
+                        <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-muted bg-panel" style={{ left: pos(x.expectedWins) }} />
+                        <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-panel" style={{ left: pos(x.actualWins) }} />
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-muted">{x.actualWins} real · {f1(x.expectedWins)} deserved</div>
+                    </li>
+                  );
+                })}
               </ul>
+              <div className="mt-2 flex justify-between text-[11px] text-muted"><span>0 wins</span><span>{weekCount} wins</span></div>
             </section>
           </div>
         </>

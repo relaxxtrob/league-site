@@ -1,9 +1,11 @@
 import { getLeagueData, type Team } from "@/lib/league";
-import { getMatchups, getWinnersBracket } from "@/lib/sleeper";
+import { getLosersBracket, getMatchups, getWinnersBracket, type BracketMatch } from "@/lib/sleeper";
 import { challengeGames, roundName } from "@/lib/bracket";
 import { computeStats, getSeasonWeeks, type Game as SeasonGame, type TeamStats } from "@/lib/stats";
 import { MATCHUP_STORIES, PROFILES, storyKey } from "@/lib/profiles";
 import { FightCard, type Fighter } from "@/components/FightCard";
+import { SoundToggle } from "@/components/SoundToggle";
+import { ToiletDivider } from "@/components/ToiletDivider";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Tale of the Tape" };
@@ -12,7 +14,7 @@ const f1 = (n: number) => n.toFixed(1);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 /** An auto-written preview from the season's numbers, used when there's no hand-written one. */
-function autoStory(a: Team, b: Team, sa: TeamStats, sb: TeamStats, meetings: SeasonGame[]) {
+function autoStory(a: Team, b: Team, sa: TeamStats, sb: TeamStats, meetings: SeasonGame[], toilet = false) {
   const lines: string[] = [];
   const fav = sa.power >= sb.power ? a : b;
   const dog = fav === a ? b : a;
@@ -40,6 +42,13 @@ function autoStory(a: Team, b: Team, sa: TeamStats, sb: TeamStats, meetings: Sea
   if (Math.abs(lucky.s.luck) >= 1) lines.push(`Watch out for ${lucky.t.manager}'s luck: about ${f1(Math.abs(lucky.s.luck))} more wins than their scores deserved. Does it hold up in December?`);
   const boom = (sa.best?.points ?? 0) > (sb.best?.points ?? 0) ? { t: a, s: sa } : { t: b, s: sb };
   if (boom.s.best) lines.push(`Biggest ceiling in the matchup: ${boom.t.manager}'s ${f1(boom.s.best.points)} in Week ${boom.s.best.week}.`);
+  if (toilet) {
+    const worse = sa.avg < sb.avg ? a : b;
+    return {
+      headline: `${a.manager} vs ${b.manager}: nobody wins, but someone loses`,
+      body: `${lines.join(" ")} On paper the bigger risk of going down the drain is ${worse.manager}, who averaged ${f1(Math.min(sa.avg, sb.avg))} a week.`,
+    };
+  }
   const headline =
     Math.abs(sa.power - sb.power) <= 6
       ? `Coin flip: ${a.manager} vs ${b.manager}`
@@ -48,7 +57,7 @@ function autoStory(a: Team, b: Team, sa: TeamStats, sb: TeamStats, meetings: Sea
 }
 
 export default async function TaleOfTheTapePage() {
-  const [{ league, teams, teamByRoster }, wb] = await Promise.all([getLeagueData(), getWinnersBracket()]);
+  const [{ league, teams, teamByRoster }, wb, lb] = await Promise.all([getLeagueData(), getWinnersBracket(), getLosersBracket().catch(() => [] as BracketMatch[])]);
   const games = challengeGames(wb).filter((g) => g.t1 != null && g.t2 != null);
   const maxRound = Math.max(0, ...challengeGames(wb).map((g) => g.round));
   const { weeks, rows, games: season } = await getSeasonWeeks(league);
@@ -57,8 +66,7 @@ export default async function TaleOfTheTapePage() {
   const currentWeek = league.settings.leg ?? 0;
   const playoffTeams = league.settings.playoff_teams;
 
-  const cards = await Promise.all(
-    games.map(async (g) => {
+  const build = async (g: { m: number; t1: number | null; t2: number | null; w: number | null }, round: number, labelText: string, toilet = false) => {
       const a = teamByRoster.get(g.t1!)!;
       const b = teamByRoster.get(g.t2!)!;
       const sa = stats.teams.get(a.rosterId)!;
@@ -66,7 +74,7 @@ export default async function TaleOfTheTapePage() {
       if (!a || !b || !sa || !sb) return null;
       const meetings = season.filter((x) => (x.a === a.rosterId && x.b === b.rosterId) || (x.a === b.rosterId && x.b === a.rosterId));
       const h2hA = stats.h2h.get(`${a.rosterId}-${b.rosterId}`) ?? { w: 0, l: 0 };
-      const week = firstWeek + g.round - 1;
+      const week = firstWeek + round - 1;
       let live: string | undefined;
       if (week <= currentWeek) {
         const m = await getMatchups(week).catch(() => []);
@@ -95,18 +103,34 @@ export default async function TaleOfTheTapePage() {
         ...(t.userId ? PROFILES[t.userId] : {}),
         tape: tape(t, s, o, h),
       });
-      const story = MATCHUP_STORIES[storyKey(a.rosterId, b.rosterId)] ?? autoStory(a, b, sa, sb, meetings);
+      const story = (!toilet && MATCHUP_STORIES[storyKey(a.rosterId, b.rosterId)]) || autoStory(a, b, sa, sb, meetings, toilet);
       return {
-        key: g.m,
-        label: `${roundName(g.round, maxRound)} · Week ${week}${g.isFinal ? " · 🏆 Title bout" : ""}`,
+        key: `${toilet ? "t" : "w"}${g.m}`,
+        label: `${labelText} · Week ${week}`,
+        quiet: toilet,
         a: fighter(a, sa, sb, h2hA),
         b: fighter(b, sb, sa, { w: h2hA.l, l: h2hA.w }),
         headline: story.headline,
         story: story.body,
         live,
       };
-    }),
-  );
+  };
+  const cards = await Promise.all(games.map((g) => build(g, g.round, `${roundName(g.round, maxRound)}${g.isFinal ? " · 🏆 Title bout" : ""}`)));
+  const lbRounds = [...new Set(lb.map((g) => g.r))].sort((x, y) => x - y);
+  const lbMin = lbRounds[0] ?? 1;
+  const toiletCards = (
+    await Promise.all(
+      lb
+        .filter((g) => g.t1 != null && g.t2 != null && (g.p === undefined || g.p === 1))
+        .sort((x, y) => x.r - y.r || x.m - y.m)
+        .map((g) => {
+          const round = g.r - lbMin + 1;
+          const last = g.r === lbRounds[lbRounds.length - 1];
+          return build(g, round, last && g.p === 1 ? "🚽 Toilet Bowl final" : `🚽 Toilet Bowl round ${round}`, true);
+        }),
+    )
+  ).filter((c): c is NonNullable<typeof c> => !!c);
+  const lbWeeks = lbRounds.length ? `Weeks ${firstWeek}–${firstWeek + lbRounds.length - 1}` : "";
 
   return (
     <div className="space-y-6">
@@ -116,12 +140,21 @@ export default async function TaleOfTheTapePage() {
           <p className="display text-sm tracking-[0.25em] text-accent2">Main event · Weeks {firstWeek}–{firstWeek + Math.max(maxRound, 1) - 1}</p>
           <h1 className="display mt-2 text-5xl sm:text-7xl">Tale of the Tape</h1>
           <p className="mt-3 max-w-xl text-ink/80">Every playoff matchup, broken down: the numbers, the season series, and what these two have been saying in the chat. Updates by itself as the bracket moves.</p>
+          <div className="mt-4"><SoundToggle /></div>
         </div>
       </section>
       {cards.filter(Boolean).length === 0 ? (
         <p className="card text-muted">The matchups show up here once Sleeper sets the playoff bracket.</p>
       ) : (
         cards.filter((c): c is NonNullable<typeof c> => !!c).map(({ key, ...c }) => <FightCard key={key} {...c} />)
+      )}
+      {toiletCards.length > 0 && (
+        <>
+          <ToiletDivider weeks={lbWeeks} />
+          <div className="space-y-6 opacity-90">
+            {toiletCards.map(({ key, ...c }) => <FightCard key={key} {...c} />)}
+          </div>
+        </>
       )}
     </div>
   );

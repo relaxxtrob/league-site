@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
+import { impact, whoosh } from "@/lib/sfx";
 
 export type Fighter = {
   teamName: string;
@@ -17,41 +18,61 @@ export type Fighter = {
   tape: { label: string; value: string; edge?: boolean }[];
 };
 
-/** A boxer silhouette in the team's color. Faces right; mirrored for the right corner. */
-function Boxer({ color, flip }: { color: string; flip?: boolean }) {
+function Portrait({ f, side }: { f: Fighter; side: "l" | "r" }) {
+  const shape = side === "l" ? "polygon(0 0,100% 0,86% 100%,0 100%)" : "polygon(14% 0,100% 0,100% 100%,0 100%)";
   return (
-    <svg viewBox="0 0 200 200" className="h-full w-full" style={{ transform: flip ? "scaleX(-1)" : undefined, filter: `drop-shadow(0 0 18px ${color})` }} aria-hidden>
-      <g stroke={color} strokeWidth="20" strokeLinecap="round" fill="none">
-        <line x1="62" y1="148" x2="40" y2="196" />
-        <line x1="86" y1="148" x2="112" y2="196" />
-        <line x1="92" y1="86" x2="150" y2="80" />
-        <line x1="60" y1="88" x2="84" y2="62" />
-      </g>
-      <path d="M48 72 Q75 62 102 72 L96 150 L54 150 Z" fill={color} />
-      <circle cx="72" cy="42" r="22" fill={color} />
-      <circle cx="166" cy="78" r="22" fill="#fff" stroke={color} strokeWidth="6" />
-      <circle cx="92" cy="54" r="16" fill="#fff" stroke={color} strokeWidth="6" />
-    </svg>
+    <div className="relative h-full w-full" style={{ clipPath: shape }}>
+      {f.avatarUrl ? (
+        <img src={f.avatarUrl} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <div className="display grid h-full w-full place-items-center text-[7rem] text-white/90" style={{ background: f.color }}>{f.manager[0]?.toUpperCase()}</div>
+      )}
+      <div className="absolute inset-0" style={{ background: `linear-gradient(${side === "l" ? "200deg" : "160deg"}, transparent 40%, ${f.color}cc)` }} />
+    </div>
   );
 }
 
-/** Plays once when the card scrolls into view: boxers charge in, collide, VS stamps, then the card is revealed. */
-function Intro({ a, b, run }: { a: Fighter; b: Fighter; run: boolean }) {
+function Plate({ f, side }: { f: Fighter; side: "l" | "r" }) {
   return (
-    <div className={`intro absolute inset-0 z-20 overflow-hidden bg-[#05060a] ${run ? "intro-run" : ""}`} aria-hidden>
-      <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: `linear-gradient(90deg, ${a.color}55, transparent)` }} />
-      <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: `linear-gradient(270deg, ${b.color}55, transparent)` }} />
-      <div className="stripes absolute inset-0" />
+    <div className={`flex flex-col ${side === "l" ? "items-start" : "items-end text-right"}`}>
+      <div className="display -skew-x-12 bg-white px-2 text-[11px] tracking-[0.25em] text-black">{f.seed ? `SEED ${f.seed}` : f.record}</div>
+      <div className={`display mt-1 max-w-full -skew-x-12 truncate leading-none text-white ${f.manager.length > 9 ? "text-2xl sm:text-5xl" : "text-4xl sm:text-6xl"}`} style={{ textShadow: `3px 3px 0 #000, 0 0 24px ${f.color}` }}>{f.manager}</div>
+      <div className="display mt-1 max-w-full -skew-x-12 truncate text-sm text-white/80 sm:max-w-xs sm:text-base">{f.nickname ? `“${f.nickname}”` : f.teamName}</div>
+    </div>
+  );
+}
+
+/**
+ * Plays once when the card scrolls into view, in the style of a fighting-game versus screen:
+ * the two sides slam in on a diagonal split, portraits and name plates fly in, VS crashes down,
+ * then the halves split apart to reveal the card.
+ */
+function Intro({ a, b, run }: { a: Fighter; b: Fighter; run: boolean }) {
+  const speed = (c: string) => `repeating-linear-gradient(100deg, transparent 0 22px, ${c}22 22px 24px), linear-gradient(135deg, ${c} 0%, #05060a 85%)`;
+  return (
+    <div className={`vs absolute inset-0 z-20 overflow-hidden ${run ? "vs-run" : ""}`} aria-hidden>
+      <div className="vs-bg absolute inset-0 bg-[#05060a]" />
       <div className="absolute inset-x-0 top-0 h-[24rem] sm:h-[26rem]">
-      <div className="intro-boxer-l absolute bottom-[14%] left-[2%] h-[64%] max-h-72 w-[48%] sm:left-[6%] sm:w-[42%]"><Boxer color={a.color} /></div>
-      <div className="intro-boxer-r absolute bottom-[14%] right-[2%] h-[64%] max-h-72 w-[48%] sm:right-[6%] sm:w-[42%]"><Boxer color={b.color} flip /></div>
-      <div className="intro-flash absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
-      <div className="intro-ring absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-accent" />
-      <div className="intro-vs display absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl text-accent sm:text-9xl" style={{ textShadow: "0 0 30px rgb(255 196 0 / 0.9)" }}>VS</div>
-      <div className="intro-names display absolute inset-x-0 bottom-4 flex justify-between px-6 text-lg sm:text-2xl">
-        <span style={{ color: a.color }}>{a.manager}</span>
-        <span style={{ color: b.color }}>{b.manager}</span>
-      </div>
+        <div className="vs-left absolute inset-0">
+          <div className="absolute inset-y-0 left-0 w-[60%]" style={{ clipPath: "polygon(0 0,100% 0,78% 100%,0 100%)" }}>
+            <div className="vs-lines absolute inset-0" style={{ background: speed(a.color) }} />
+            <div className="vs-portrait-l absolute left-[4%] top-[7%] h-[56%] w-[70%] sm:w-[56%]"><Portrait f={a} side="l" /></div>
+          </div>
+          <div className="vs-plate-l absolute bottom-[22%] left-[4%] max-w-[52%] sm:bottom-[8%]"><Plate f={a} side="l" /></div>
+        </div>
+        <div className="vs-right absolute inset-0">
+          <div className="absolute inset-y-0 right-0 w-[60%]" style={{ clipPath: "polygon(22% 0,100% 0,100% 100%,0 100%)" }}>
+            <div className="vs-lines absolute inset-0" style={{ background: speed(b.color).replace("135deg", "225deg") }} />
+            <div className="vs-portrait-r absolute right-[4%] top-[7%] h-[56%] w-[70%] sm:w-[56%]"><Portrait f={b} side="r" /></div>
+          </div>
+          <div className="vs-plate-r absolute bottom-[6%] right-[4%] max-w-[52%] sm:bottom-[8%]"><Plate f={b} side="r" /></div>
+        </div>
+        <div className="vs-seam absolute left-1/2 top-[-10%] h-[120%] w-2 -translate-x-1/2 rotate-[12deg] bg-white" style={{ boxShadow: "0 0 30px 8px #fff, 0 0 60px 20px rgb(255 196 0 / .6)" }} />
+        <div className="vs-flash absolute inset-0 bg-white" />
+        <div className="vs-shock absolute left-1/2 top-[44%] h-32 w-32 rounded-full border-[6px] border-white" />
+        <div className="vs-letters display absolute left-1/2 top-[44%] text-[7rem] leading-none sm:text-[10rem]">
+          <span className="vs-text">VS</span>
+        </div>
       </div>
     </div>
   );
@@ -81,13 +102,13 @@ function Corner({ f, side, show }: { f: Fighter; side: "left" | "right"; show: b
   );
 }
 
-export function FightCard({ a, b, label, headline, story, live }: { a: Fighter; b: Fighter; label: string; headline: string; story: string; live?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
+export function FightCard({ a, b, label, headline, story, live, quiet }: { a: Fighter; b: Fighter; label: string; headline: string; story: string; live?: string; quiet?: boolean }) {
+  const stage = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState(false); // intro playing
   const [show, setShow] = useState(false); // card content revealed
-  const [introDone, setIntroDone] = useState(false);
+  const [introDone, setIntroDone] = useState(!!quiet);
   useEffect(() => {
-    const el = ref.current;
+    const el = stage.current;
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setShow(true);
@@ -99,21 +120,31 @@ export function FightCard({ a, b, label, headline, story, live }: { a: Fighter; 
       ([e]) => {
         if (!e.isIntersecting) return;
         io.disconnect();
+        if (quiet) {
+          setShow(true);
+          setIntroDone(true);
+          return;
+        }
         setRun(true);
-        timers.push(window.setTimeout(() => setShow(true), 1700));
-        timers.push(window.setTimeout(() => setIntroDone(true), 2200));
+        whoosh(0, 0.22);
+        whoosh(0.42, 0.14);
+        impact(0.72);
+        whoosh(1.95, 0.18);
+        timers.push(window.setTimeout(() => setShow(true), 2000));
+        timers.push(window.setTimeout(() => setIntroDone(true), 2450));
       },
-      { rootMargin: "0px 0px -40% 0px" },
+      { threshold: 0.85 },
     );
     io.observe(el);
     return () => {
       io.disconnect();
       timers.forEach(clearTimeout);
     };
-  }, []);
+  }, [quiet]);
 
   return (
-    <article ref={ref} className="relative overflow-hidden rounded-3xl border border-line bg-panel">
+    <article className="relative overflow-hidden rounded-3xl border border-line bg-panel">
+      <div ref={stage} className="pointer-events-none absolute inset-x-0 top-0 h-[24rem] sm:h-[26rem]" />
       {!introDone && <Intro a={a} b={b} run={run} />}
       {/* Each fighter's color floods in from their corner. */}
       <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(100deg, ${a.color}33 0%, transparent 45%, transparent 55%, ${b.color}33 100%)` }} />
