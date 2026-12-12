@@ -134,12 +134,17 @@ export default async function TaleOfTheTapePage() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-[linear-gradient(135deg,#1d0a12,#0f1420_55%,#1a1205)] p-5 sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl border border-accent/40 bg-[linear-gradient(135deg,#1d0a12,#0f1420_55%,#1a1205)] p-5 sm:p-8">
+        <div className="tott-beam tott-beam-l pointer-events-none absolute -top-1/2 left-[10%] h-[200%] w-40" />
+        <div className="tott-beam tott-beam-r pointer-events-none absolute -top-1/2 right-[10%] h-[200%] w-40" />
         <div className="stripes pointer-events-none absolute inset-0" />
         <div className="relative">
           <p className="display text-sm tracking-[0.25em] text-accent2">Main event · Weeks {firstWeek}–{firstWeek + Math.max(maxRound, 1) - 1}</p>
-          <h1 className="display mt-2 text-5xl sm:text-7xl">Tale of the Tape</h1>
-          <p className="mt-3 max-w-xl text-ink/80">Every playoff matchup, broken down: the numbers, the season series, and what these two have been saying in the chat. Updates by itself as the bracket moves.</p>
+          <h1 className="tott-title mt-2 select-none" aria-label="Tale of the Tape">
+            <span className="tott-top display block -skew-x-12 text-4xl italic text-white sm:text-6xl">Tale of the</span>
+            <span className="tott-big display block -skew-x-12 text-[6.5rem] italic leading-[0.85] sm:text-[10rem]">TAPE</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-ink/80">Every playoff matchup, broken down: the numbers, the season series, and what these two have been saying in the chat. Updates by itself as the bracket moves.</p>
           <div className="mt-4"><SoundToggle /></div>
         </div>
       </section>

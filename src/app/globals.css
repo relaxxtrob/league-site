@@ -119,3 +119,16 @@ h1, .h2 { font-family: var(--font-display); text-transform: uppercase; letter-sp
 @keyframes flush-wobble { 0%,100% { rotate: 0deg } 25% { rotate: -8deg } 75% { rotate: 6deg } }
 @keyframes flush-swirl { 0% { opacity: .9; transform: translate(-50%,-50%) rotate(0) scale(.2) } 100% { opacity: 0; transform: translate(-50%,-50%) rotate(720deg) scale(2.6) } }
 @keyframes fade-up { 0% { opacity: 0; transform: translateY(10px) } 100% { opacity: 1; transform: none } }
+
+/* Tale of the Tape title: chrome-gold lettering with a shine sweep, slammed in on load, under sweeping spotlights. */
+.tott-big { background: linear-gradient(100deg, #ff9d00 0%, #ffe680 22%, #fff 30%, #ffe680 38%, #ffc400 55%, #ff6a00 80%, #ffc400 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 2px #2a1400; filter: drop-shadow(5px 6px 0 #ff3d6e) drop-shadow(0 0 28px rgb(255 170 0 / .55)); animation: tott-slam .55s .15s cubic-bezier(.2,1.5,.4,1) both, tott-shine 3.2s 1s linear infinite; }
+.tott-top { text-shadow: 3px 3px 0 #ff3d6e, 0 0 18px rgb(255 61 110 / .6); animation: tott-in .45s ease-out both; }
+.tott-beam { background: linear-gradient(180deg, rgb(255 230 160 / .22), transparent 70%); filter: blur(8px); transform-origin: top center; }
+.tott-beam-l { animation: tott-beam-l 6s ease-in-out infinite alternate; }
+.tott-beam-r { animation: tott-beam-r 7s ease-in-out infinite alternate; }
+@keyframes tott-slam { 0% { opacity: 0; transform: scale(2.6) skewX(-12deg); } 100% { opacity: 1; transform: scale(1) skewX(-12deg); } }
+@keyframes tott-in { 0% { opacity: 0; transform: translateX(-40px) skewX(-12deg); } 100% { opacity: 1; transform: skewX(-12deg); } }
+@keyframes tott-shine { 0% { background-position: 120% 0 } 100% { background-position: -130% 0 } }
+@keyframes tott-beam-l { from { transform: rotate(-28deg) } to { transform: rotate(18deg) } }
+@keyframes tott-beam-r { from { transform: rotate(26deg) } to { transform: rotate(-16deg) } }
+@media (prefers-reduced-motion: reduce) { .tott-big, .tott-top, .tott-beam { animation: none !important; } }
