@@ -6,7 +6,7 @@ import { MATCHUP_STORIES, PROFILES, storyKey } from "@/lib/profiles";
 import { FightCard, type Fighter } from "@/components/FightCard";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Fight Night" };
+export const metadata = { title: "Tale of the Tape" };
 
 const f1 = (n: number) => n.toFixed(1);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -47,7 +47,7 @@ function autoStory(a: Team, b: Team, sa: TeamStats, sb: TeamStats, meetings: Sea
   return { headline, body: lines.join(" ") };
 }
 
-export default async function FightNightPage() {
+export default async function TaleOfTheTapePage() {
   const [{ league, teams, teamByRoster }, wb] = await Promise.all([getLeagueData(), getWinnersBracket()]);
   const games = challengeGames(wb).filter((g) => g.t1 != null && g.t2 != null);
   const maxRound = Math.max(0, ...challengeGames(wb).map((g) => g.round));
@@ -98,7 +98,7 @@ export default async function FightNightPage() {
       const story = MATCHUP_STORIES[storyKey(a.rosterId, b.rosterId)] ?? autoStory(a, b, sa, sb, meetings);
       return {
         key: g.m,
-        label: `${roundName(g.round, maxRound)} · Week ${week}${g.isFinal ? " · 🏆 Title fight" : ""}`,
+        label: `${roundName(g.round, maxRound)} · Week ${week}${g.isFinal ? " · 🏆 Title bout" : ""}`,
         a: fighter(a, sa, sb, h2hA),
         b: fighter(b, sb, sa, { w: h2hA.l, l: h2hA.w }),
         headline: story.headline,
@@ -114,8 +114,8 @@ export default async function FightNightPage() {
         <div className="stripes pointer-events-none absolute inset-0" />
         <div className="relative">
           <p className="display text-sm tracking-[0.25em] text-accent2">Main event · Weeks {firstWeek}–{firstWeek + Math.max(maxRound, 1) - 1}</p>
-          <h1 className="display mt-2 text-5xl sm:text-7xl">🥊 Fight Night</h1>
-          <p className="mt-3 max-w-xl text-ink/80">Every playoff matchup, broken down. Tale of the tape, the season series, and what these two have been saying in the chat.</p>
+          <h1 className="display mt-2 text-5xl sm:text-7xl">Tale of the Tape</h1>
+          <p className="mt-3 max-w-xl text-ink/80">Every playoff matchup, broken down: the numbers, the season series, and what these two have been saying in the chat. Updates by itself as the bracket moves.</p>
         </div>
       </section>
       {cards.filter(Boolean).length === 0 ? (

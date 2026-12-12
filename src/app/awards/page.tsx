@@ -39,8 +39,32 @@ export default async function AwardsPage() {
       const b = [...s.teams.values()].sort((a, c) => c.benchTotal - a.benchTotal)[0];
       auto.push({ emoji: "🪑", name: "Sir Bench-a-Lot", rid: b.rosterId, detail: `${b.benchTotal.toFixed(1)} points left on the bench` });
     }
+    const ts = [...s.teams.values()];
+    const sd = (rid: number) => {
+      const p = rows.filter((r) => r.rosterId === rid).map((r) => r.points);
+      const m = p.reduce((a, b) => a + b, 0) / p.length;
+      return Math.sqrt(p.reduce((a, x) => a + (x - m) ** 2, 0) / p.length);
+    };
+    const lucky = [...ts].sort((a, c) => c.luck - a.luck)[0];
+    if (lucky && lucky.luck > 0) auto.push({ emoji: "🍀", name: "Horseshoe award (luckiest)", rid: lucky.rosterId, detail: `${lucky.luck.toFixed(1)} more wins than their scoring deserved` });
+    const robbed = [...ts].sort((a, c) => a.luck - c.luck)[0];
+    if (robbed && robbed.luck < 0) auto.push({ emoji: "🥷", name: "Got robbed (unluckiest by all-play)", rid: robbed.rosterId, detail: `${Math.abs(robbed.luck).toFixed(1)} fewer wins than their scoring deserved` });
+    const allPlay = [...ts].sort((a, c) => c.allPlayPct - a.allPlayPct)[0];
+    if (allPlay) auto.push({ emoji: "👑", name: "Best team on paper (all-play)", rid: allPlay.rosterId, detail: `${allPlay.allPlayW}-${allPlay.allPlayL} if they played everyone every week` });
+    const bySd = [...ts].map((x) => ({ rid: x.rosterId, sd: sd(x.rosterId) })).sort((a, c) => a.sd - c.sd);
+    if (bySd.length) {
+      auto.push({ emoji: "🧊", name: "Mr. Consistent", rid: bySd[0].rid, detail: `weekly scores swing only ±${bySd[0].sd.toFixed(1)}` });
+      const wild = bySd[bySd.length - 1];
+      auto.push({ emoji: "🎢", name: "Rollercoaster", rid: wild.rid, detail: `weekly scores swing ±${wild.sd.toFixed(1)}, most in the league` });
+    }
+    const losses = games.map((g) => (g.aPts < g.bPts ? { rid: g.a, pts: g.aPts, week: g.week } : { rid: g.b, pts: g.bPts, week: g.week }));
+    const wins = games.map((g) => (g.aPts >= g.bPts ? { rid: g.a, pts: g.aPts, week: g.week } : { rid: g.b, pts: g.bPts, week: g.week }));
+    const hiLoss = [...losses].sort((a, c) => c.pts - a.pts)[0];
+    if (hiLoss) auto.push({ emoji: "🤬", name: "Wrong week (highest losing score)", rid: hiLoss.rid, detail: `scored ${hiLoss.pts.toFixed(2)} and lost in week ${hiLoss.week}` });
+    const loWin = [...wins].sort((a, c) => a.pts - c.pts)[0];
+    if (loWin) auto.push({ emoji: "🎟️", name: "Stole one (lowest winning score)", rid: loWin.rid, detail: `won with ${loWin.pts.toFixed(2)} in week ${loWin.week}` });
     const unlucky = [...teams].sort((a, c) => c.pa - a.pa)[0];
-    if (unlucky) auto.push({ emoji: "🌧️", name: "Unluckiest (most points against)", rid: unlucky.rosterId, detail: `${unlucky.pa.toFixed(2)} scored against them` });
+    if (unlucky) auto.push({ emoji: "🌧️", name: "Schedule from hell (most points against)", rid: unlucky.rosterId, detail: `${unlucky.pa.toFixed(2)} scored against them` });
   }
 
   const store = db();
@@ -115,7 +139,7 @@ export default async function AwardsPage() {
 
       {auto.length > 0 && (
         <section className="card">
-          <h2 className="h2">📊 Stat awards (no vote needed)</h2>
+          <h2 className="h2">📊 Stat awards</h2>
           <p className="mb-3 text-sm text-muted">Straight from the regular-season numbers. Use them as receipts when you vote.</p>
           <ul className="grid gap-2 md:grid-cols-2">
             {auto.map((a) => (

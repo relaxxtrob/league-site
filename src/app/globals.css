@@ -70,4 +70,24 @@ h1, .h2 { font-family: var(--font-display); text-transform: uppercase; letter-sp
 }
 @keyframes pulse-live { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
 .live-dot { animation: pulse-live 1.4s ease-in-out infinite; }
-@keyframes bell { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-14deg) } 75% { transform: rotate(14deg) } }
+
+/* Tale of the Tape intro: boxers charge, collide, VS stamps, then the overlay wipes away. */
+.intro .intro-boxer-l { transform: translateX(-130%); }
+.intro .intro-boxer-r { transform: translateX(130%); }
+.intro .intro-flash, .intro .intro-ring { opacity: 0; }
+.intro .intro-vs, .intro .intro-names { opacity: 0; }
+.intro-run { animation: intro-shake 0.25s 0.62s linear, intro-wipe 0.5s 1.6s cubic-bezier(.7,0,.3,1) forwards; }
+.intro-run .intro-boxer-l { animation: boxer-l 0.75s cubic-bezier(.2,.9,.25,1) forwards; }
+.intro-run .intro-boxer-r { animation: boxer-r 0.75s cubic-bezier(.2,.9,.25,1) forwards; }
+.intro-run .intro-flash { animation: flash 0.45s 0.6s ease-out forwards; }
+.intro-run .intro-ring { animation: ring 0.6s 0.62s ease-out forwards; }
+.intro-run .intro-vs { animation: vs-stamp 0.4s 0.8s cubic-bezier(.2,1.4,.4,1) forwards; }
+.intro-run .intro-names { animation: fade-up 0.4s 0.95s ease-out forwards; }
+@keyframes boxer-l { 0% { transform: translateX(-130%) skewX(-8deg) } 70% { transform: translateX(6%) skewX(-4deg) } 82% { transform: translateX(14%) } 100% { transform: translateX(0) } }
+@keyframes boxer-r { 0% { transform: translateX(130%) skewX(8deg) } 70% { transform: translateX(-6%) skewX(4deg) } 82% { transform: translateX(-14%) } 100% { transform: translateX(0) } }
+@keyframes flash { 0% { opacity: .95; transform: translate(-50%,-50%) scale(.2) } 100% { opacity: 0; transform: translate(-50%,-50%) scale(4) } }
+@keyframes ring { 0% { opacity: 1; transform: translate(-50%,-50%) scale(.3) } 100% { opacity: 0; transform: translate(-50%,-50%) scale(5) } }
+@keyframes vs-stamp { 0% { opacity: 0; transform: translate(-50%,-50%) scale(3) rotate(-8deg) } 100% { opacity: 1; transform: translate(-50%,-50%) scale(1) rotate(-4deg) } }
+@keyframes fade-up { 0% { opacity: 0; transform: translateY(10px) } 100% { opacity: 1; transform: none } }
+@keyframes intro-shake { 0%,100% { translate: 0 0 } 25% { translate: -6px 3px } 50% { translate: 5px -4px } 75% { translate: -3px 2px } }
+@keyframes intro-wipe { 0% { clip-path: polygon(0 0,100% 0,100% 100%,0 100%) } 100% { clip-path: polygon(100% 0,100% 0,100% 100%,100% 100%); opacity: .6 } }

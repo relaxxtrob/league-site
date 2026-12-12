@@ -17,28 +17,44 @@ export type Fighter = {
   tape: { label: string; value: string; edge?: boolean }[];
 };
 
-/** A boxing bell, synthesized so there's no audio file. Plays only when someone taps it. */
-function ringBell() {
-  const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  if (!AC) return;
-  const ctx = new AC();
-  const strike = (at: number) => {
-    for (const [freq, gain] of [[880, 0.35], [1320, 0.18], [2210, 0.1]] as const) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = "sine";
-      o.frequency.value = freq;
-      g.gain.setValueAtTime(0, ctx.currentTime + at);
-      g.gain.linearRampToValueAtTime(gain, ctx.currentTime + at + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 1.2);
-      o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + at);
-      o.stop(ctx.currentTime + at + 1.3);
-    }
-  };
-  strike(0);
-  strike(0.32);
-  setTimeout(() => ctx.close(), 2000);
+/** A boxer silhouette in the team's color. Faces right; mirrored for the right corner. */
+function Boxer({ color, flip }: { color: string; flip?: boolean }) {
+  return (
+    <svg viewBox="0 0 200 200" className="h-full w-full" style={{ transform: flip ? "scaleX(-1)" : undefined, filter: `drop-shadow(0 0 18px ${color})` }} aria-hidden>
+      <g stroke={color} strokeWidth="20" strokeLinecap="round" fill="none">
+        <line x1="62" y1="148" x2="40" y2="196" />
+        <line x1="86" y1="148" x2="112" y2="196" />
+        <line x1="92" y1="86" x2="150" y2="80" />
+        <line x1="60" y1="88" x2="84" y2="62" />
+      </g>
+      <path d="M48 72 Q75 62 102 72 L96 150 L54 150 Z" fill={color} />
+      <circle cx="72" cy="42" r="22" fill={color} />
+      <circle cx="166" cy="78" r="22" fill="#fff" stroke={color} strokeWidth="6" />
+      <circle cx="92" cy="54" r="16" fill="#fff" stroke={color} strokeWidth="6" />
+    </svg>
+  );
+}
+
+/** Plays once when the card scrolls into view: boxers charge in, collide, VS stamps, then the card is revealed. */
+function Intro({ a, b, run }: { a: Fighter; b: Fighter; run: boolean }) {
+  return (
+    <div className={`intro absolute inset-0 z-20 overflow-hidden bg-[#05060a] ${run ? "intro-run" : ""}`} aria-hidden>
+      <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: `linear-gradient(90deg, ${a.color}55, transparent)` }} />
+      <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: `linear-gradient(270deg, ${b.color}55, transparent)` }} />
+      <div className="stripes absolute inset-0" />
+      <div className="absolute inset-x-0 top-0 h-[24rem] sm:h-[26rem]">
+      <div className="intro-boxer-l absolute bottom-[14%] left-[2%] h-[64%] max-h-72 w-[48%] sm:left-[6%] sm:w-[42%]"><Boxer color={a.color} /></div>
+      <div className="intro-boxer-r absolute bottom-[14%] right-[2%] h-[64%] max-h-72 w-[48%] sm:right-[6%] sm:w-[42%]"><Boxer color={b.color} flip /></div>
+      <div className="intro-flash absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
+      <div className="intro-ring absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-accent" />
+      <div className="intro-vs display absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl text-accent sm:text-9xl" style={{ textShadow: "0 0 30px rgb(255 196 0 / 0.9)" }}>VS</div>
+      <div className="intro-names display absolute inset-x-0 bottom-4 flex justify-between px-6 text-lg sm:text-2xl">
+        <span style={{ color: a.color }}>{a.manager}</span>
+        <span style={{ color: b.color }}>{b.manager}</span>
+      </div>
+      </div>
+    </div>
+  );
 }
 
 function Corner({ f, side, show }: { f: Fighter; side: "left" | "right"; show: boolean }) {
@@ -67,31 +83,44 @@ function Corner({ f, side, show }: { f: Fighter; side: "left" | "right"; show: b
 
 export function FightCard({ a, b, label, headline, story, live }: { a: Fighter; b: Fighter; label: string; headline: string; story: string; live?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [show, setShow] = useState(false);
-  const [rung, setRung] = useState(false);
+  const [run, setRun] = useState(false); // intro playing
+  const [show, setShow] = useState(false); // card content revealed
+  const [introDone, setIntroDone] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setShow(true), { threshold: 0.35 });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShow(true);
+      setIntroDone(true);
+      return;
+    }
+    const timers: number[] = [];
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        setRun(true);
+        timers.push(window.setTimeout(() => setShow(true), 1700));
+        timers.push(window.setTimeout(() => setIntroDone(true), 2200));
+      },
+      { rootMargin: "0px 0px -40% 0px" },
+    );
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      timers.forEach(clearTimeout);
+    };
   }, []);
 
   return (
     <article ref={ref} className="relative overflow-hidden rounded-3xl border border-line bg-panel">
+      {!introDone && <Intro a={a} b={b} run={run} />}
       {/* Each fighter's color floods in from their corner. */}
       <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(100deg, ${a.color}33 0%, transparent 45%, transparent 55%, ${b.color}33 100%)` }} />
       <div className="stripes pointer-events-none absolute inset-0 opacity-60" />
 
       <div className="relative flex items-center justify-between px-4 pt-4 text-[11px] uppercase tracking-widest text-muted sm:px-6">
         <span className="display text-sm text-accent">{label}</span>
-        <button
-          type="button"
-          onClick={() => { ringBell(); setRung(true); setTimeout(() => setRung(false), 700); }}
-          className={`rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink transition hover:border-accent ${rung ? "animate-[bell_0.35s_ease-in-out_2]" : ""}`}
-          aria-label="Ring the bell">
-          🔔 Ding ding
-        </button>
       </div>
 
       <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-6 sm:px-6">
