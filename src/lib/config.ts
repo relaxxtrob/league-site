@@ -18,10 +18,6 @@ export const AWARDS_REVEAL_AT = new Date(process.env.AWARDS_REVEAL_AT || "2026-1
 // Points for a correct pick, by playoff round (1 = first round).
 export const ROUND_POINTS: Record<number, number> = { 1: 1, 2: 2, 3: 4 };
 
-// Sleeper user ids whose team name the site doesn't show (the manager's name is shown instead).
-// Nelson7765's current Sleeper team name isn't something we want on the site.
-export const HIDE_TEAM_NAME_FOR = ["1158122855423422464"];
-
 // One winner takes the whole prize.
 export const BRACKET_PRIZES = [{ place: "Winner takes all", prize: "$25" }];
 

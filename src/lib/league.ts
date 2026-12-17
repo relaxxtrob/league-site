@@ -1,5 +1,4 @@
 import "server-only";
-import { HIDE_TEAM_NAME_FOR } from "./config";
 import { getLeague, getRosters, getUsers, type SleeperRoster, type SleeperUser } from "./sleeper";
 
 export type Team = {
@@ -39,7 +38,7 @@ export function buildTeams(rosters: SleeperRoster[], users: SleeperUser[]): Team
       rosterId: r.roster_id,
       userId: r.owner_id,
       manager: u?.display_name ?? `Team ${r.roster_id}`,
-      teamName: (r.owner_id && HIDE_TEAM_NAME_FOR.includes(r.owner_id) ? null : u?.metadata?.team_name) || u?.display_name || `Team ${r.roster_id}`,
+      teamName: u?.metadata?.team_name || u?.display_name || `Team ${r.roster_id}`,
       avatarUrl: avatarFor(u),
       wins: s.wins ?? 0,
       losses: s.losses ?? 0,
