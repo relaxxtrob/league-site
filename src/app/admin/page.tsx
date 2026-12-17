@@ -6,6 +6,9 @@ import { awardsIsAuto, awardsStatus, picksState } from "@/lib/state";
 import { AWARDS_REVEAL_AT, fmtET } from "@/lib/config";
 import { AdminLogin } from "@/components/AdminLogin";
 import { AdminPins } from "@/components/AdminPins";
+import { AdminPicksPreview } from "@/components/AdminPicksPreview";
+import { getWinnersBracket } from "@/lib/sleeper";
+import { challengeGames } from "@/lib/bracket";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin", robots: { index: false } };
@@ -30,7 +33,8 @@ export default async function AdminPage() {
     );
   }
   const store = db();
-  const [{ teams }, rows, picks, pState, aStatus, aAuto] = await Promise.all([getLeagueData(), store.listManagers(), store.allPicks(), picksState(), awardsStatus(), awardsIsAuto()]);
+  const [{ teams, teamByRoster }, rows, picks, pState, aStatus, aAuto, wb] = await Promise.all([getLeagueData(), store.listManagers(), store.allPicks(), picksState(), awardsStatus(), awardsIsAuto(), getWinnersBracket()]);
+  const games = challengeGames(wb);
   const managers = managersFrom(teams);
   const now = new Date();
   const list = managers.map((m) => {
@@ -89,6 +93,11 @@ export default async function AdminPage() {
             })}
           </tbody>
         </table>
+      </section>
+
+      <section className="card">
+        <h2 className="h2">👀 Who picked who</h2>
+        <AdminPicksPreview games={games} managers={managers} picks={picks} teamByRoster={teamByRoster} />
       </section>
 
       <section className="card space-y-3">
