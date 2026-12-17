@@ -112,7 +112,7 @@ export default async function PlayoffsPage() {
           <div className="mt-4 flex flex-wrap gap-3">
             {BRACKET_PRIZES.map((p, i) => (
               <div key={p.place} className={`rounded-xl border px-4 py-2 ${i === 0 ? "border-accent/60 bg-accent/10" : "border-line bg-field/50"}`}>
-                <div className="text-[11px] uppercase tracking-widest text-muted">{p.place} place</div>
+                <div className="text-[11px] uppercase tracking-widest text-muted">{p.place}</div>
                 <div className={`display text-3xl ${i === 0 ? "text-accent" : ""}`}>{p.prize}</div>
               </div>
             ))}
