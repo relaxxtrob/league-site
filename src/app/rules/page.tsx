@@ -15,7 +15,7 @@ export default function RulesPage() {
           <li>Picks open {fmtET(PICKS_OPEN_AT)} (after Monday night sets the seeds) and <b className="text-ink">lock {fmtET(PICKS_LOCK_AT)}</b>. You can change picks as often as you like until then.</li>
           <li>Everyone&apos;s picks become visible once picks lock, not before.</li>
           <li>Ties on points are broken in this order: <b className="text-ink">1)</b> picked the right champion, <b className="text-ink">2)</b> closest guess to the combined score of the championship game (over or under doesn&apos;t matter). Still tied after that? The prize is split evenly.</li>
-          <li>Prizes from the league pool: {BRACKET_PRIZES.map((p) => `${p.place} ${p.prize}`).join(", ")}.</li>
+          <li>Prize from the league pool: <b className="text-ink">{BRACKET_PRIZES[0].prize} to one winner</b>, winner takes all.</li>
           <li>Results come from Sleeper automatically, including stat corrections. The commissioner makes the final call on anything weird.</li>
         </ul>
       </section>

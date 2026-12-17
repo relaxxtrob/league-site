@@ -18,10 +18,8 @@ export const AWARDS_REVEAL_AT = new Date(process.env.AWARDS_REVEAL_AT || "2026-1
 // Points for a correct pick, by playoff round (1 = first round).
 export const ROUND_POINTS: Record<number, number> = { 1: 1, 2: 2, 3: 4 };
 
-export const BRACKET_PRIZES = [
-  { place: "1st", prize: "$35" },
-  { place: "2nd", prize: "$15" },
-];
+// One winner takes the whole prize.
+export const BRACKET_PRIZES = [{ place: "Winner takes all", prize: "$25" }];
 
 export type AwardCategory = { id: string; name: string; emoji: string; blurb: string };
 
