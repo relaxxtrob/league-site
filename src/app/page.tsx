@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { BRACKET_PRIZES, PICKS_LOCK_AT, ROUND_POINTS, fmtET } from "@/lib/config";
 import { getLeagueData, managersFrom, type Team } from "@/lib/league";
-import { getLosersBracket, getMatchups, getWinnersBracket, type BracketMatch } from "@/lib/sleeper";
+import { getLosersBracket, getWinnersBracket, type BracketMatch } from "@/lib/sleeper";
 import { challengeGames, roundName, scorePicks, totalPossible, type Game, type Picks } from "@/lib/bracket";
+import { placeLabel, playoffClock, playoffScores, resolveBracket } from "@/lib/playoffs";
 import { picksState } from "@/lib/state";
 import { currentUserId } from "@/lib/auth";
 import { db, type PickRow } from "@/lib/db";
@@ -21,31 +22,30 @@ function timeLeft(to: Date) {
 }
 
 export default async function PlayoffsPage() {
-  const [{ league, teams, teamByRoster }, wb, lb, state, uid] = await Promise.all([
+  const [{ league, teams, teamByRoster }, rawWb, rawLb, state, uid] = await Promise.all([
     getLeagueData(),
     getWinnersBracket(),
     getLosersBracket(),
     picksState(),
     currentUserId(),
   ]);
+  const clock = playoffClock(league, Math.max(0, ...rawWb.map((g) => g.r)) || 3);
+  const weekScores = await playoffScores(clock);
+  const wb = resolveBracket(rawWb, weekScores, clock);
+  const lb = resolveBracket(rawLb, weekScores, clock);
   const games = challengeGames(wb);
   const maxRound = Math.max(0, ...games.map((g) => g.round));
   const playoffTeams = league.settings.playoff_teams;
   const seedOf = (t?: Team) => (t && t.rank <= playoffTeams ? t.rank : undefined);
   const chip = (rid: number | null) => (rid != null ? teamByRoster.get(rid) : undefined);
 
-  // Live scores for playoff weeks that have started.
   const firstWeek = league.settings.playoff_week_start;
-  const currentWeek = league.settings.leg ?? 0;
-  const weekScores = new Map<number, Map<number, number>>();
-  await Promise.all(
-    Array.from({ length: maxRound }, (_, i) => firstWeek + i)
-      .filter((w) => w <= currentWeek)
-      .map(async (w) => {
-        const rows = await getMatchups(w).catch(() => []);
-        weekScores.set(w, new Map(rows.map((r) => [r.roster_id, r.points ?? 0])));
-      }),
-  );
+  // This week's games, the big one first.
+  const thisWeek = wb
+    .filter((g) => g.r === clock.round && g.t1 != null && g.t2 != null)
+    .sort((a, b) => (a.p ?? 0) - (b.p ?? 0) || a.m - b.m)
+    .map((g) => ({ label: placeLabel(g), game: games.find((x) => x.m === g.m) ?? { m: g.m, round: g.r, t1: g.t1, t2: g.t2, w: g.w, l: g.l, isFinal: false, unofficial: g.unofficial } }));
+  const unofficial = games.some((g) => g.unofficial);
   const scoreFor = (g: { round: number }, rid: number | null) => {
     if (rid == null) return null;
     const v = weekScores.get(firstWeek + g.round - 1)?.get(rid);
@@ -104,7 +104,11 @@ export default async function PlayoffsPage() {
             Bracket<br /><span className="bg-gradient-to-r from-accent via-[#ff8a3d] to-accent2 bg-clip-text text-transparent">Challenge</span>
           </h1>
           <p className="mt-3 max-w-xl text-[15px] text-ink/80">
-            Everyone plays, even if your season is over. Call every playoff game. {totalPossible(games, ROUND_POINTS) || 10} points up for grabs, and the cash goes to the best crystal ball in the league.
+            {state.locked
+              ? champ != null
+                ? "The season is over and the bracket is settled. The cash goes to the best crystal ball in the league."
+                : `Picks are in. ${games.filter((g) => g.w == null).reduce((s, g) => s + (ROUND_POINTS[g.round] ?? 1), 0)} of ${totalPossible(games, ROUND_POINTS) || 10} points are still up for grabs, and the cash goes to the best crystal ball in the league.`
+              : `Everyone plays, even if your season is over. Call every playoff game. ${totalPossible(games, ROUND_POINTS) || 10} points up for grabs, and the cash goes to the best crystal ball in the league.`}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-3 py-1.5 text-sm font-semibold ${status.tone}`}>{status.text}</span>
@@ -119,10 +123,19 @@ export default async function PlayoffsPage() {
             <Link href="/rules" className="self-end pb-2 text-sm text-muted underline">How scoring and tiebreakers work</Link>
           </div>
           <div className="mt-5">
-            <Link href="/tale-of-the-tape" className="btn">🥊 Tale of the Tape: every matchup broken down</Link>
+            <Link href="/tale-of-the-tape" className="btn">🥊 Tale of the Tape: this week&apos;s matchups broken down</Link>
           </div>
         </div>
       </section>
+
+      {state.locked && thisWeek.length > 0 && (
+        <section>
+          <h2 className="h2">This week <span className="text-sm font-normal text-muted">Week {clock.week}</span></h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {thisWeek.map(({ label, game }) => <BracketGame key={game.m} g={game} label={label ?? undefined} chip={chip} seedOf={seedOf} scoreFor={scoreFor} />)}
+          </div>
+        </section>
+      )}
 
       <section>
         <h2 className="h2">The bracket {!state.locked && !state.open && <span className="text-sm font-normal text-muted">(projected until seeds lock Monday night)</span>}</h2>
@@ -149,8 +162,8 @@ export default async function PlayoffsPage() {
         <h2 className="h2">Your bracket</h2>
         {!uid ? (
           <p className="text-muted">
-            <Link href="/login" className="btn mr-3">Log in to make picks</Link>
-            Use the PIN the commissioner sent you.
+            <Link href="/login" className="btn mr-3">{state.locked ? "Log in to see your picks" : "Log in to make picks"}</Link>
+            Use the link or code the commissioner sent you.
           </p>
         ) : !isManager ? (
           <p className="text-muted">You&apos;re logged in but not found in this league.</p>
@@ -223,7 +236,7 @@ export default async function PlayoffsPage() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-muted">Green ring = correct. Faded = missed. Max = the most points still possible.{finalTotal != null && ` Championship total: ${finalTotal.toFixed(2)}.`}</p>
+            <p className="mt-2 text-xs text-muted">Green ring = correct. Faded = missed. Max = the most points still possible.{finalTotal != null && ` Championship total: ${finalTotal.toFixed(2)}.`}{unofficial && " Includes games that Sleeper hasn't made official yet, so a stat correction could still change the points."}</p>
           </div>
         )}
       </section>
@@ -234,9 +247,10 @@ export default async function PlayoffsPage() {
 }
 
 function BracketGame({
-  g, chip, seedOf, scoreFor,
+  g, label, chip, seedOf, scoreFor,
 }: {
   g: Game;
+  label?: string;
   chip: (rid: number | null) => Team | undefined;
   seedOf: (t?: Team) => number | undefined;
   scoreFor: (g: Game, rid: number | null) => number | null;
@@ -261,8 +275,8 @@ function BracketGame({
   return (
     <div className={`rounded-xl border bg-panel p-1.5 ${g.isFinal ? "border-accent/60 shadow-[0_0_30px_-10px_rgb(255_196_0/0.6)]" : "border-line"}`}>
       <div className="flex items-center justify-between px-2 pb-1 pt-0.5 text-[11px] uppercase tracking-widest text-muted">
-        <span>Game {g.m}{g.isFinal ? " · 🏆 Title" : ""}</span>
-        {g.w != null ? <span className="text-good">Final</span> : scoreFor(g, g.t1) != null || scoreFor(g, g.t2) != null ? <span className="text-accent2"><span className="live-dot">●</span> Live</span> : null}
+        <span>{label ?? `Game ${g.m}${g.isFinal ? " · 🏆 Title" : ""}`}</span>
+        {g.w != null ? <span className="text-good">Final{g.unofficial ? " (unofficial)" : ""}</span> : scoreFor(g, g.t1) != null || scoreFor(g, g.t2) != null ? <span className="text-accent2"><span className="live-dot">●</span> Live</span> : null}
       </div>
       {side(g.t1, g.t1From)}
       <div className="mx-3 border-t border-dashed border-line" />
@@ -312,7 +326,7 @@ function ToiletBowl({ lb, chip, firstWeek }: { lb: BracketMatch[]; chip: (r: num
                 {[g.t1, g.t2].map((rid, i) => (
                   <div key={i} className={`flex items-center justify-between rounded-lg px-1 py-1 ${g.w != null && g.w === rid ? "text-good" : ""}`}>
                     {chip(rid) ? <TeamChip team={chip(rid)} sub={false} size={22} /> : <span className="text-muted">TBD</span>}
-                    {g.w != null && g.w === rid && <span className="text-xs">advances</span>}
+                    {g.w != null && g.w === rid && <span className="text-xs">{g.p ? "won" : "advances"}</span>}
                   </div>
                 ))}
               </div>

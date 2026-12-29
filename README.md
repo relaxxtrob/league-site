@@ -11,7 +11,7 @@ Built with Next.js, hosted free on Vercel, with a free Supabase database.
 | `/` Playoffs | Live bracket with scores, your bracket picks, who's in / leaderboard, Toilet Bowl |
 | `/standings` | Record, points for and against, streak, playoff line |
 | `/stats` | Power rankings, weekly score heatmap, luck index, highs and lows, blowouts, bench points, head-to-head grid |
-| `/matchups` | Every week's games, with the week's high and low |
+| `/matchups` | The current week's games only |
 | `/awards` | Voting for the 7 funny awards, results, and stat awards |
 | `/rules` | Bracket scoring, lock time, tiebreaker, voting rules |
 | `/admin` | Commissioner only: make PINs, open picks early, clear picks, open/close/reveal voting |

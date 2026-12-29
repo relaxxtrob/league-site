@@ -1,6 +1,7 @@
 import { getLeagueData, type Team } from "@/lib/league";
-import { getLosersBracket, getMatchups, getWinnersBracket, type BracketMatch } from "@/lib/sleeper";
+import { getLosersBracket, getWinnersBracket, type BracketMatch } from "@/lib/sleeper";
 import { challengeGames, roundName } from "@/lib/bracket";
+import { placeLabel, playoffClock, playoffScores, resolveBracket } from "@/lib/playoffs";
 import { computeStats, getSeasonWeeks, type Game as SeasonGame, type TeamStats } from "@/lib/stats";
 import { MATCHUP_STORIES, PROFILES, storyKey } from "@/lib/profiles";
 import { FightCard, type Fighter } from "@/components/FightCard";
@@ -58,16 +59,24 @@ function autoStory(a: Team, b: Team, sa: TeamStats, sb: TeamStats, meetings: Sea
 }
 
 export default async function TaleOfTheTapePage() {
-  const [{ league, teams, teamByRoster }, wb, lb] = await Promise.all([getLeagueData(), getWinnersBracket(), getLosersBracket().catch(() => [] as BracketMatch[])]);
-  const games = challengeGames(wb).filter((g) => g.t1 != null && g.t2 != null);
-  const maxRound = Math.max(0, ...challengeGames(wb).map((g) => g.round));
+  const [{ league, teams, teamByRoster }, rawWb, rawLb] = await Promise.all([getLeagueData(), getWinnersBracket(), getLosersBracket().catch(() => [] as BracketMatch[])]);
+  const clock = playoffClock(league, Math.max(0, ...rawWb.map((g) => g.r)) || 3);
+  const scores = await playoffScores(clock);
+  const wb = resolveBracket(rawWb, scores, clock);
+  const lb = resolveBracket(rawLb, scores, clock);
+  // Only the current week's games. Before the playoffs, preview the first round.
+  const round = Math.max(1, clock.round);
+  const ready = (g: BracketMatch) => g.r === round && g.t1 != null && g.t2 != null;
+  const allGames = challengeGames(wb);
+  const games = allGames.filter((g) => g.round === round && g.t1 != null && g.t2 != null);
+  const undercard = wb.filter((g) => ready(g) && !allGames.some((x) => x.m === g.m)).sort((a, b) => (a.p ?? 9) - (b.p ?? 9));
+  const maxRound = Math.max(0, ...allGames.map((g) => g.round));
   const { weeks, rows, games: season } = await getSeasonWeeks(league);
   const stats = computeStats(weeks, rows, season);
   const firstWeek = league.settings.playoff_week_start;
-  const currentWeek = league.settings.leg ?? 0;
   const playoffTeams = league.settings.playoff_teams;
 
-  const build = async (g: { m: number; t1: number | null; t2: number | null; w: number | null }, round: number, labelText: string, toilet = false) => {
+  const build = (g: { m: number; t1: number | null; t2: number | null; w: number | null }, labelText: string, { toilet = false, quiet = false } = {}) => {
       const a = teamByRoster.get(g.t1!)!;
       const b = teamByRoster.get(g.t2!)!;
       const sa = stats.teams.get(a.rosterId)!;
@@ -77,24 +86,31 @@ export default async function TaleOfTheTapePage() {
       const h2hA = stats.h2h.get(`${a.rosterId}-${b.rosterId}`) ?? { w: 0, l: 0 };
       const week = firstWeek + round - 1;
       let live: string | undefined;
-      if (week <= currentWeek) {
-        const m = await getMatchups(week).catch(() => []);
-        const pa = m.find((x) => x.roster_id === a.rosterId)?.points ?? 0;
-        const pb = m.find((x) => x.roster_id === b.rosterId)?.points ?? 0;
+      {
+        const pa = scores.get(week)?.get(a.rosterId) ?? 0;
+        const pb = scores.get(week)?.get(b.rosterId) ?? 0;
         if (pa || pb) live = g.w != null ? `Final: ${f1(pa)} – ${f1(pb)}` : `Live: ${f1(pa)} – ${f1(pb)}`;
       }
-      const recent = (t: Team) => rows.filter((r) => r.rosterId === t.rosterId && r.oppPoints != null).sort((x, y) => y.week - x.week).slice(0, 4);
-      const form = (t: Team) => recent(t).map((r) => (r.points > (r.oppPoints ?? 0) ? "W" : "L")).reverse().join("-") || "–";
-      const tape = (t: Team, s: TeamStats, o: TeamStats, h: { w: number; l: number }): Fighter["tape"] => [
+      // Playoff games already played this year, then the regular season before them.
+      const playoffForm = (t: Team) =>
+        [...wb, ...lb].filter((x) => x.r < round && x.w != null && (x.w === t.rosterId || x.l === t.rosterId)).sort((x, y) => x.r - y.r).map((x) => (x.w === t.rosterId ? "W" : "L"));
+      const form = (t: Team) =>
+        [...rows.filter((r) => r.rosterId === t.rosterId && r.oppPoints != null).sort((x, y) => x.week - y.week).map((r) => (r.points > (r.oppPoints ?? 0) ? "W" : "L")), ...playoffForm(t)].slice(-4).join("-") || "–";
+      const playoffAvg = (t: Team) => {
+        const p = Array.from({ length: round - 1 }, (_, i) => scores.get(firstWeek + i)?.get(t.rosterId) ?? 0).filter((x) => x > 0);
+        return p.length ? p.reduce((x, y) => x + y, 0) / p.length : 0;
+      };
+      const tape = (t: Team, other: Team, s: TeamStats, o: TeamStats, h: { w: number; l: number }): Fighter["tape"] => [
         { label: "Record", value: `${t.wins}-${t.losses}${t.ties ? `-${t.ties}` : ""}` },
         { label: "Points / week", value: f1(s.avg), edge: s.avg > o.avg },
+        ...(round > 1 ? [{ label: "Playoff avg", value: playoffAvg(t) ? f1(playoffAvg(t)) : "–", edge: playoffAvg(t) > playoffAvg(other) }] : []),
         { label: "Power score", value: String(s.power), edge: s.power > o.power },
         { label: "Best week", value: s.best ? f1(s.best.points) : "–", edge: (s.best?.points ?? 0) > (o.best?.points ?? 0) },
         { label: "Last 4", value: form(t) },
         { label: "Head to head", value: `${h.w}-${h.l}`, edge: h.w > h.l },
         { label: "Luck", value: `${s.luck >= 0 ? "+" : ""}${f1(s.luck)} W` },
       ];
-      const fighter = (t: Team, s: TeamStats, o: TeamStats, h: { w: number; l: number }): Fighter => ({
+      const fighter = (t: Team, other: Team, s: TeamStats, o: TeamStats, h: { w: number; l: number }): Fighter => ({
         teamName: t.teamName,
         manager: t.manager,
         avatarUrl: t.avatarUrl,
@@ -102,36 +118,32 @@ export default async function TaleOfTheTapePage() {
         seed: t.rank <= playoffTeams ? t.rank : undefined,
         record: `${t.wins}-${t.losses}`,
         ...(t.userId ? PROFILES[t.userId] : {}),
-        tape: tape(t, s, o, h),
+        tape: tape(t, other, s, o, h),
       });
       const story = (!toilet && MATCHUP_STORIES[storyKey(a.rosterId, b.rosterId)]) || autoStory(a, b, sa, sb, meetings, toilet);
       return {
         key: `${toilet ? "t" : "w"}${g.m}`,
         label: `${labelText} · Week ${week}`,
-        quiet: toilet,
-        a: fighter(a, sa, sb, h2hA),
-        b: fighter(b, sb, sa, { w: h2hA.l, l: h2hA.w }),
+        quiet: toilet || quiet,
+        a: fighter(a, b, sa, sb, h2hA),
+        b: fighter(b, a, sb, sa, { w: h2hA.l, l: h2hA.w }),
         headline: story.headline,
         story: story.body,
         live,
       };
   };
-  const cards = await Promise.all(games.map((g) => build(g, g.round, `${roundName(g.round, maxRound)}${g.isFinal ? " · 🏆 Championship game" : ""}`)));
-  const lbRounds = [...new Set(lb.map((g) => g.r))].sort((x, y) => x - y);
-  const lbMin = lbRounds[0] ?? 1;
-  const toiletCards = (
-    await Promise.all(
-      lb
-        .filter((g) => g.t1 != null && g.t2 != null && (g.p === undefined || g.p === 1))
-        .sort((x, y) => x.r - y.r || x.m - y.m)
-        .map((g) => {
-          const round = g.r - lbMin + 1;
-          const last = g.r === lbRounds[lbRounds.length - 1];
-          return build(g, round, last && g.p === 1 ? "🚽 Toilet Bowl final" : `🚽 Toilet Bowl round ${round}`, true);
-        }),
-    )
-  ).filter((c): c is NonNullable<typeof c> => !!c);
-  const lbWeeks = lbRounds.length ? `Weeks ${firstWeek}–${firstWeek + lbRounds.length - 1}` : "";
+  const cards = [
+    ...games.map((g) => build(g, g.isFinal ? "🏆 Championship game" : roundName(g.round, maxRound))),
+    ...undercard.map((g) => build(g, placeLabel(g) ?? "Consolation", { quiet: true })),
+  ].filter((c): c is NonNullable<typeof c> => !!c);
+  const lbLast = Math.max(0, ...lb.map((g) => g.r));
+  const toiletCards = lb
+    .filter((g) => ready(g) && (g.p === undefined || g.p === 1))
+    .sort((x, y) => x.m - y.m)
+    .map((g) => build(g, g.r === lbLast && g.p === 1 ? "🚽 Toilet Bowl final" : `🚽 Toilet Bowl round ${g.r}`, { toilet: true }))
+    .filter((c): c is NonNullable<typeof c> => !!c);
+  const week = firstWeek + round - 1;
+  const isTitleWeek = round === maxRound;
 
   return (
     <div className="space-y-6">
@@ -141,23 +153,23 @@ export default async function TaleOfTheTapePage() {
         <div className="tott-beam tott-beam-l pointer-events-none absolute -top-1/2 left-[10%] h-[200%] w-40" />
         <div className="tott-beam tott-beam-r pointer-events-none absolute -top-1/2 right-[10%] h-[200%] w-40" />
         <div className="relative">
-          <p className="display text-sm tracking-[0.25em] text-accent2">🏈 Playoff kickoff · Weeks {firstWeek}–{firstWeek + Math.max(maxRound, 1) - 1}</p>
+          <p className="display text-sm tracking-[0.25em] text-accent2">🏈 {isTitleWeek ? "Championship week" : roundName(round, maxRound)} · Week {week}</p>
           <h1 className="tott-title mt-2 select-none" aria-label="Tale of the Tape">
             <span className="tott-top display block -skew-x-12 text-4xl italic text-white sm:text-6xl">Tale of the</span>
             <span className="tott-big display block -skew-x-12 text-[6.5rem] italic leading-[0.85] sm:text-[10rem]">TAPE</span>
           </h1>
-          <p className="mt-5 max-w-xl text-ink/80">Every playoff matchup, scouted: the numbers, the season series, and what these two have been saying in the chat. Updates by itself as the bracket moves.</p>
+          <p className="mt-5 max-w-xl text-ink/80">{isTitleWeek ? "One game for the title, scouted" : "This week's playoff matchups, scouted"}: the numbers, the season series, and what these two have been saying in the chat.{isTitleWeek ? "" : " Next week's games show up here Tuesday morning."}</p>
           <div className="mt-4"><SoundToggle /></div>
         </div>
       </section>
-      {cards.filter(Boolean).length === 0 ? (
+      {cards.length === 0 ? (
         <p className="card text-muted">The matchups show up here once Sleeper sets the playoff bracket.</p>
       ) : (
-        cards.filter((c): c is NonNullable<typeof c> => !!c).map(({ key, ...c }) => <FightCard key={key} {...c} />)
+        cards.map(({ key, ...c }) => <FightCard key={key} {...c} />)
       )}
       {toiletCards.length > 0 && (
         <>
-          <ToiletDivider weeks={lbWeeks} />
+          <ToiletDivider weeks={`Week ${week}`} />
           <div className="space-y-6 opacity-90">
             {toiletCards.map(({ key, ...c }) => <FightCard key={key} {...c} />)}
           </div>

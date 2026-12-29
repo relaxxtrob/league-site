@@ -13,6 +13,7 @@ export type Game = {
   w: number | null;
   l: number | null;
   isFinal: boolean;
+  unofficial?: boolean;
 };
 
 /** The games on the road to the title (Sleeper also lists 3rd and 5th place games; we skip those). */
@@ -38,6 +39,7 @@ export function challengeGames(bracket: BracketMatch[]): Game[] {
       w: g.w ?? null,
       l: g.l ?? null,
       isFinal: false,
+      unofficial: g.unofficial,
     });
   }
   const maxRound = Math.max(0, ...games.map((g) => g.round));

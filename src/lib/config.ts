@@ -15,6 +15,10 @@ export const PICKS_LOCK_AT = new Date(process.env.PICKS_LOCK_AT || "2026-12-18T0
 // Wednesday Dec 30, 9:00 PM ET (Week 17 starts Thursday Dec 31). The admin page can override.
 export const AWARDS_REVEAL_AT = new Date(process.env.AWARDS_REVEAL_AT || "2026-12-31T02:00:00Z");
 
+// The first playoff week (Week 15) begins Tuesday Dec 15, 6:00 AM ET, right after Monday night.
+// Each week after that turns over on Tuesday at the same time.
+export const PLAYOFFS_START_AT = new Date(process.env.PLAYOFFS_START_AT || "2026-12-15T11:00:00Z");
+
 // Points for a correct pick, by playoff round (1 = first round).
 export const ROUND_POINTS: Record<number, number> = { 1: 1, 2: 2, 3: 4 };
 

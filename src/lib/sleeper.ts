@@ -50,6 +50,7 @@ export type BracketMatch = {
   p?: number;
   t1_from?: BracketRef;
   t2_from?: BracketRef;
+  unofficial?: boolean; // set by us: winner worked out from the scores, Sleeper hasn't confirmed yet
 };
 
 export type SleeperMatchup = {
